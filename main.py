@@ -8,12 +8,12 @@ Run from the G:\\SCREENER folder:
     .\\.venv\\Scripts\\python.exe main.py
 """
 
-from datetime import datetime
 
 import pandas as pd
 
 import config
 import data
+import export_excel
 import scoring
 from universe import get_sp500
 
@@ -67,9 +67,20 @@ def data_quality_report(df, cleaning_log, exclusions, failures, as_of):
     print(line)
 
 
-def run():
-    as_of = datetime.now().strftime("%Y-%m-%d %H:%M")
+def data_as_of(prices, df) -> str:
+    """When the data was PULLED, not when this script ran.
 
+    Fundamentals come from a cache up to a week old, so "today" would overstate
+    how fresh they are. We report the last price date and the oldest/newest
+    fundamentals pull.
+    """
+    pulled = pd.to_datetime(df["pulled_at"].dropna())
+    first, last = pulled.min().strftime("%Y-%m-%d"), pulled.max().strftime("%Y-%m-%d")
+    fund = first if first == last else f"{first} to {last}"
+    return f"prices {prices.index[-1]:%Y-%m-%d}, fundamentals {fund}"
+
+
+def run():
     universe = get_sp500()
     tickers = universe["ticker"].tolist()
 
@@ -78,6 +89,7 @@ def run():
 
     fundamentals, failures = data.get_fundamentals(tickers)
     df, cleaning_log = data.build_metrics(universe, fundamentals, mom)
+    as_of = data_as_of(prices, df)
     exclusions = data.find_exclusions(df)
 
     # Mark stocks whose fundamentals pull failed outright, so the reason is clear.
@@ -107,6 +119,14 @@ def run():
     print_top(ranked, as_of)
     print(f"\nScored {len(ranked)} stocks, excluded {len(exclusions)} "
           f"(total {len(ranked) + len(exclusions)}). Saved: {config.SCORES_FILE}")
+
+    # --- Phase 3: Excel ----------------------------------------------------
+    try:
+        path = export_excel.export(df, ranked, exclusions, as_of)
+        print(f"Excel workbook saved: {path}")
+    except PermissionError:
+        # Windows locks a file while Excel has it open.
+        print("Could not save screener_results.xlsx: close it in Excel and re-run.")
 
 
 def print_top(ranked, as_of):

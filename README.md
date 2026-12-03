@@ -3,7 +3,7 @@
 Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
 For learning and research only. Not investment advice.
 
-**Status:** Phase 1 (data) and Phase 2 (scoring) are done. The Excel workbook and the dashboard come next.
+**Status:** Phases 1–3 are done: data, scoring and the Excel workbook. The dashboard comes next.
 
 ## How to run (Windows PowerShell)
 
@@ -62,6 +62,21 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
 
 Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 stocks against the Yahoo Finance website.
 
+## The Excel workbook (Phase 3)
+
+`main.py` writes `screener_results.xlsx` to the project folder. Close it in Excel before re-running, because Windows locks open files.
+
+| Sheet | What's on it |
+|---|---|
+| Top 50 | Rank, ticker, name, sector, the four factor scores and the composite |
+| Full Universe | All 503 stocks: raw metrics, scores, how many metrics each factor used, and whether the stock was scored or excluded |
+| Sector Summary | The best stock in each sector, plus the sector's median raw metrics |
+| Excluded | Every dropped stock and the reason |
+
+- Every sheet has the data date and a not-advice line in its header, a frozen header row, and filters.
+- Score columns are colored red to white to green. White is pinned at 0 (sector average), so a color always means better or worse than peers.
+- **Why Sector Summary shows medians, not average scores:** scores are measured against each sector's own average, so a sector's average score is always exactly 0. The sector's median P/E, ROE and so on show what "normal" looks like there.
+
 ## Metrics
 
 | Factor | Metrics | Better = |
@@ -80,4 +95,5 @@ Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 
 | `data.py` | Pulls, caches and cleans the data |
 | `factors.py` | Winsorizes metrics and turns them into sector z-scores |
 | `scoring.py` | Builds factor scores, the composite score and the rank |
+| `export_excel.py` | Builds the formatted four-sheet Excel workbook |
 | `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |
