@@ -14,6 +14,7 @@ CACHE_DIR = DATA_DIR / "cache"
 FUNDAMENTALS_CACHE = CACHE_DIR / "fundamentals"   # one JSON file per stock
 PRICES_CACHE = CACHE_DIR / "prices.csv"            # one table, every stock
 METRICS_FILE = CACHE_DIR / "metrics.csv"           # cleaned output of Phase 1
+SCORES_FILE = CACHE_DIR / "scores.csv"             # ranked output of Phase 2
 TICKER_BACKUP = DATA_DIR / "sp500_tickers.csv"     # fallback if Wikipedia fails
 
 SP500_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
@@ -85,3 +86,8 @@ WINSOR_LOWER = 0.05
 WINSOR_UPPER = 0.95
 # Drop a stock if more than this share of its metrics are missing.
 MAX_MISSING_SHARE = 0.5
+# A z-score compares a stock to its sector peers. With fewer than this many
+# peers reporting a metric, the sector average and spread are too noisy to
+# trust, so the z-score is left blank instead of pretending to be precise.
+MIN_SECTOR_PEERS = 5
+TOP_N_PRINT = 25

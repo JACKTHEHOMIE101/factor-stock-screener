@@ -3,7 +3,7 @@
 Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
 For learning and research only. Not investment advice.
 
-**Status:** Phase 1 (data) is done. Scoring, the Excel workbook and the dashboard come next.
+**Status:** Phase 1 (data) and Phase 2 (scoring) are done. The Excel workbook and the dashboard come next.
 
 ## How to run (Windows PowerShell)
 
@@ -41,6 +41,20 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
 5. **Banks and insurers** (spotted by GICS sub-industry) skip EV/EBITDA and debt/equity, because a bank's "debt" is customer deposits. They use price-to-book instead.
 6. **Exclusions.** A stock is dropped if any factor has no usable metrics, or if more than half its metrics are missing. The list and the reasons are saved to `data/cache/exclusions.csv`.
 
+## How the scoring works (Phase 2)
+
+1. **Winsorize.** Cap each metric at its 5th and 95th percentile across all stocks, so one extreme number (a P/E of 900) can't stretch the scale.
+2. **Sector-neutral z-scores.** For each metric: `(stock's value - sector average) / sector standard deviation`.
+   - A score of 0 means average for its sector, and +1 means one standard deviation better.
+   - The sign is flipped for metrics where lower is better (P/E, EV/EBITDA, P/B, debt/equity), so positive always means better.
+   - Comparing within sectors stops utilities from always looking "high debt" and banks from always looking "cheap".
+   - If fewer than 5 peers in a sector report a metric, the z-score is left blank, because an average of 3 stocks isn't meaningful.
+3. **Factor score.** The average of the stock's available metric z-scores in that factor. Missing metrics are skipped, not counted as zero.
+4. **Composite score.** A weighted average of the four factor scores. The weights are in `config.py` and start equal at 25% each.
+5. **Rank.** 1 is the best composite score.
+
+Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 stocks against the Yahoo Finance website.
+
 ## Metrics
 
 | Factor | Metrics | Better = |
@@ -57,4 +71,6 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
 | `config.py` | All settings: metrics, weights, pauses, thresholds |
 | `universe.py` | Gets the S&P 500 list |
 | `data.py` | Pulls, caches and cleans the data |
-| `main.py` | Runs the pipeline and prints the data-quality report |
+| `factors.py` | Winsorizes metrics and turns them into sector z-scores |
+| `scoring.py` | Builds factor scores, the composite score and the rank |
+| `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |

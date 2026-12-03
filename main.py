@@ -14,6 +14,7 @@ import pandas as pd
 
 import config
 import data
+import scoring
 from universe import get_sp500
 
 
@@ -91,6 +92,33 @@ def run():
 
     data_quality_report(df, cleaning_log, exclusions, failures, as_of)
     print(f"\nSaved: {config.METRICS_FILE}")
+
+    # --- Phase 2: scoring ------------------------------------------------
+    ranked, extra = scoring.score_universe(df, exclusions)
+    if len(extra):
+        print(f"\nAlso dropped during scoring: {len(extra)}")
+        for _, r in extra.iterrows():
+            print(f"  {r['ticker']:<6} {r['sector']:<24} {r['reason']}")
+        exclusions = pd.concat([exclusions, extra], ignore_index=True)
+        exclusions.to_csv(config.CACHE_DIR / "exclusions.csv", index=False)
+
+    ranked["as_of"] = as_of
+    ranked.to_csv(config.SCORES_FILE)
+    print_top(ranked, as_of)
+    print(f"\nScored {len(ranked)} stocks, excluded {len(exclusions)} "
+          f"(total {len(ranked) + len(exclusions)}). Saved: {config.SCORES_FILE}")
+
+
+def print_top(ranked, as_of):
+    n = config.TOP_N_PRINT
+    print(f"\nTOP {n} BY COMPOSITE SCORE   (data as of {as_of})")
+    print("Scores are sector-relative z-scores: 0 = sector average, +1 = one "
+          "standard deviation better.")
+    cols = ["rank", "name", "sector"] + config.FACTORS + ["Composite"]
+    top = ranked[cols].head(n).copy()
+    top["name"] = top["name"].str.slice(0, 26)
+    print(top.to_string(float_format=lambda x: f"{x:+.2f}"))
+    print("\nFor research and learning only. Not investment advice.")
 
 
 if __name__ == "__main__":
