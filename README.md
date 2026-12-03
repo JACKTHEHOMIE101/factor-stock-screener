@@ -49,7 +49,14 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
    - The sign is flipped for metrics where lower is better (P/E, EV/EBITDA, P/B, debt/equity), so positive always means better.
    - Comparing within sectors stops utilities from always looking "high debt" and banks from always looking "cheap".
    - If fewer than 5 peers in a sector report a metric, the z-score is left blank, because an average of 3 stocks isn't meaningful.
-3. **Factor score.** The average of the stock's available metric z-scores in that factor. Missing metrics are skipped, not counted as zero.
+3. **Factor score**, in three sub-steps:
+   - **Average** the stock's available metric z-scores in that factor. Missing metrics are skipped, not counted as zero.
+   - **Shrink** the average if metrics were missing: multiply it by `sqrt(metrics used / metrics possible)`.
+     - Why: an average of 1 number swings much further than an average of 3, purely by chance. Without this, a stock with negative equity (so no ROE or debt/equity) got an extreme Quality score from operating margin alone.
+     - Example: 1 of 3 Quality metrics means the score is multiplied by 0.58.
+     - The number of metrics used is saved as `Quality_metrics` (e.g. "1/3").
+   - **Re-standardize** each factor within its sector, back to an average of 0 and a spread of 1.
+     - Why: Value averages 3 metrics and Momentum averages 2, so their raw spreads differ. Without this step, "equal weights" would quietly let the widest factor drive the composite.
 4. **Composite score.** A weighted average of the four factor scores. The weights are in `config.py` and start equal at 25% each.
 5. **Rank.** 1 is the best composite score.
 
