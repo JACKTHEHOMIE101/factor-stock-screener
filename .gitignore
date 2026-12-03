@@ -17,3 +17,6 @@ data/run_log.txt
 # Generated workbook (rebuilt by main.py)
 screener_results.xlsx
 ~$*.xlsx
+
+# Local Claude Code preview config
+.claude/

@@ -3,7 +3,7 @@
 Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
 For learning and research only. Not investment advice.
 
-**Status:** Phases 1–3 are done: data, scoring and the Excel workbook. The dashboard comes next.
+**Status:** Phases 1–4 are done: data, scoring, the Excel workbook and the dashboard. Next up: a DCF module and a backtest.
 
 ## How to run (Windows PowerShell)
 
@@ -62,6 +62,21 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
 
 Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 stocks against the Yahoo Finance website.
 
+## The dashboard (Phase 4)
+
+Run `main.py` first, then, from `G:\SCREENER`:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to stop it.
+
+- **It reads the saved results only.** It never pulls data, so it's instant.
+- **Weight sliders.** Moving one re-blends the four factor scores and re-ranks all 499 stocks. "Δ vs equal weights" shows how far each stock moved. Ranks are always out of the whole universe, even when the sector filter is on.
+- **Sector filter, and sortable columns** (click a column header).
+- **Click a row** to see that stock's metrics against its sector: its value, the sector median, the share of sector peers it beats, and its z-score.
+
 ## The Excel workbook (Phase 3)
 
 `main.py` writes `screener_results.xlsx` to the project folder. Close it in Excel before re-running, because Windows locks open files.
@@ -96,4 +111,5 @@ Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 
 | `factors.py` | Winsorizes metrics and turns them into sector z-scores |
 | `scoring.py` | Builds factor scores, the composite score and the rank |
 | `export_excel.py` | Builds the formatted four-sheet Excel workbook |
+| `app.py` | Streamlit dashboard |
 | `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |
