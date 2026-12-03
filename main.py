@@ -1,0 +1,98 @@
+"""
+main.py: run the screener pipeline.
+
+Phase 1 (this version): get the S&P 500, pull and cache data, clean it,
+and print a data-quality report. Scoring comes in Phase 2.
+
+Run from the G:\\SCREENER folder:
+    .\\.venv\\Scripts\\python.exe main.py
+"""
+
+from datetime import datetime
+
+import pandas as pd
+
+import config
+import data
+from universe import get_sp500
+
+
+def data_quality_report(df, cleaning_log, exclusions, failures, as_of):
+    """Print how complete the data is, so we know whether to trust it."""
+    line = "=" * 72
+    print(f"\n{line}\nDATA-QUALITY REPORT   (data as of {as_of})\n{line}")
+    print(f"Stocks in universe:        {len(df)}")
+    print(f"  of which banks/insurers: {int(df['is_financial'].sum())}")
+    print(f"Fundamentals pull failed:  {len(failures)}")
+    for t, err in failures.items():
+        print(f"    {t}: {err}")
+
+    # --- Missing by metric ------------------------------------------------
+    # Only count stocks the metric APPLIES to: P/B is supposed to be blank for
+    # non-financials, so it would look 90% missing otherwise.
+    print("\nMissing data by metric (only stocks the metric applies to):")
+    print(f"  {'Metric':<22}{'Applies to':>11}{'Missing':>9}{'% missing':>11}")
+    for m, spec in config.METRICS.items():
+        applies = df.apply(lambda r: m in data.applicable_metrics(r["is_financial"]), axis=1)
+        n = int(applies.sum())
+        miss = int(df.loc[applies, m].isna().sum())
+        pct = miss / n if n else 0
+        print(f"  {spec['label']:<22}{n:>11}{miss:>9}{pct:>10.0%}")
+
+    # --- Missing by sector ------------------------------------------------
+    print("\nMissing data by sector (% of applicable metric values that are blank):")
+    rows = []
+    for sector, g in df.groupby("sector"):
+        total = missing = 0
+        for _, r in g.iterrows():
+            ms = data.applicable_metrics(r["is_financial"])
+            total += len(ms)
+            missing += int(r[ms].isna().sum())
+        rows.append((sector, len(g), missing / total))
+    for sector, n, pct in sorted(rows, key=lambda x: -x[2]):
+        print(f"  {sector:<26}{n:>4} stocks   {pct:>5.1%} missing")
+
+    # --- Bad values we blanked -------------------------------------------
+    print(f"\nValues blanked as bad data: {len(cleaning_log)}")
+    if len(cleaning_log):
+        for reason, n in cleaning_log["reason"].value_counts().items():
+            print(f"  {n:>4}  {reason}")
+
+    # --- Exclusions -------------------------------------------------------
+    print(f"\nStocks that would be EXCLUDED from scoring: {len(exclusions)} "
+          f"(of {len(df)}, leaving {len(df) - len(exclusions)})")
+    for _, r in exclusions.iterrows():
+        print(f"  {r['ticker']:<6} {r['sector']:<24} {r['reason']}")
+    print(line)
+
+
+def run():
+    as_of = datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    universe = get_sp500()
+    tickers = universe["ticker"].tolist()
+
+    prices = data.get_prices(tickers)
+    mom = data.momentum(prices)
+
+    fundamentals, failures = data.get_fundamentals(tickers)
+    df, cleaning_log = data.build_metrics(universe, fundamentals, mom)
+    exclusions = data.find_exclusions(df)
+
+    # Mark stocks whose fundamentals pull failed outright, so the reason is clear.
+    for t, err in failures.items():
+        exclusions.loc[exclusions["ticker"] == t, "reason"] = "fundamentals pull failed"
+
+    # Save everything Phase 2 needs. The as-of stamp travels with the data.
+    df["as_of"] = as_of
+    df.to_csv(config.METRICS_FILE)
+    cleaning_log.to_csv(config.CACHE_DIR / "cleaning_log.csv", index=False)
+    exclusions.to_csv(config.CACHE_DIR / "exclusions.csv", index=False)
+
+    data_quality_report(df, cleaning_log, exclusions, failures, as_of)
+    print(f"\nSaved: {config.METRICS_FILE}")
+
+
+if __name__ == "__main__":
+    pd.set_option("display.width", 120)
+    run()

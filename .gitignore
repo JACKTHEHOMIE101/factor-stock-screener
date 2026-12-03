@@ -1,0 +1,15 @@
+# Virtual environment (rebuild it with: pip install -r requirements.txt)
+.venv/
+
+# Secrets: API keys go here and must never reach GitHub
+.env
+
+# Cached market data: large, and rebuilt by running main.py
+data/cache/
+
+# Python junk
+__pycache__/
+*.pyc
+
+# Run output
+data/run_log.txt

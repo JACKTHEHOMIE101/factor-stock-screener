@@ -1,0 +1,60 @@
+# Factor Equity Screener
+
+Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
+For learning and research only. Not investment advice.
+
+**Status:** Phase 1 (data) is done. Scoring, the Excel workbook and the dashboard come next.
+
+## How to run (Windows PowerShell)
+
+First time only, from the `G:\SCREENER` folder:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Every time:
+
+```powershell
+.\.venv\Scripts\python.exe main.py
+```
+
+The first run takes about 10 minutes because it pauses between stocks so Yahoo doesn't block it.
+Later runs read from the cache in `data/cache/` and finish in seconds. Fundamentals are re-pulled after 7 days and prices after 1 day.
+
+## How the data works (Phase 1)
+
+1. **Universe.** The S&P 500 list comes from Wikipedia, using the official GICS sectors. A backup is saved to `data/sp500_tickers.csv` in case Wikipedia is down.
+2. **Prices.** About 13 months of split- and dividend-adjusted prices, all pulled in one bulk download.
+   - **12-1 momentum** is the return from 12 months ago to 1 month ago. The last month is skipped because short-term moves tend to partly reverse.
+   - **6-month momentum** is the plain 6-month return.
+3. **Fundamentals.** Pulled from Yahoo one stock at a time, and each stock is saved to disk as soon as it arrives.
+4. **Cleaning.**
+   - Debt/equity is converted from Yahoo's percent to a multiple (150 becomes 1.5x).
+   - These values are treated as missing, not as numbers:
+     - a negative P/E (losing money)
+     - a negative EV/EBITDA
+     - ROE, debt/equity and P/B when shareholder equity is negative
+     - a P/B under 0.1 (a Yahoo data error)
+   - Every blanked value is logged in `data/cache/cleaning_log.csv`.
+5. **Banks and insurers** (spotted by GICS sub-industry) skip EV/EBITDA and debt/equity, because a bank's "debt" is customer deposits. They use price-to-book instead.
+6. **Exclusions.** A stock is dropped if any factor has no usable metrics, or if more than half its metrics are missing. The list and the reasons are saved to `data/cache/exclusions.csv`.
+
+## Metrics
+
+| Factor | Metrics | Better = |
+|---|---|---|
+| Value | P/E, EV/EBITDA, FCF yield (P/B for banks and insurers) | Lower P/E, EV/EBITDA and P/B; higher FCF yield |
+| Quality | ROE, operating margin, debt/equity | Higher ROE and margin, lower debt |
+| Momentum | 12-1 month return, 6-month return | Higher |
+| Growth | Revenue growth YoY, earnings growth YoY | Higher |
+
+## Files
+
+| File | What it does |
+|---|---|
+| `config.py` | All settings: metrics, weights, pauses, thresholds |
+| `universe.py` | Gets the S&P 500 list |
+| `data.py` | Pulls, caches and cleans the data |
+| `main.py` | Runs the pipeline and prints the data-quality report |
