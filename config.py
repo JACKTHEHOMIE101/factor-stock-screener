@@ -91,3 +91,33 @@ MAX_MISSING_SHARE = 0.5
 # trust, so the z-score is left blank instead of pretending to be precise.
 MIN_SECTOR_PEERS = 5
 TOP_N_PRINT = 25
+
+# ---------------------------------------------------------------------------
+# DCF (Phase 5)
+# ---------------------------------------------------------------------------
+DCF_DIR = ROOT / "dcf"
+DCF_YEARS = 5                 # projection horizon
+# Extra return investors demand for owning stocks instead of Treasuries.
+# 5% sits in the middle of the commonly used 4-6% range (Damodaran's
+# implied premium has mostly been 4-5.5% over the last decade).
+EQUITY_RISK_PREMIUM = 0.05
+# Long-run growth after year 5. Kept at or below long-run nominal GDP
+# growth (~4%): no company can outgrow the whole economy forever.
+TERMINAL_GROWTH = 0.025
+# Starting revenue growth is the 3-year average, but capped. A 378% year
+# (Sandisk) can't be projected forward; neither can a collapse.
+MAX_START_GROWTH = 0.20
+MIN_START_GROWTH = -0.10
+# Adjusted beta = 0.67 x raw beta + 0.33 x 1.0 (the Blume adjustment,
+# Bloomberg's default). Betas measured from past prices drift toward 1.0 over
+# time, so a raw 0.19 (AbbVie) overstates how safe the stock will be.
+BETA_RAW_WEIGHT = 0.67
+# Used only if the company's own effective tax rate is nonsense (negative
+# or over 40%, which happens with one-off charges). 21% = US federal rate.
+FALLBACK_TAX_RATE = 0.21
+# Warn when WACC is within this distance of terminal growth: the terminal
+# value formula divides by (WACC - g), which explodes as that gap shrinks.
+MIN_WACC_GROWTH_GAP = 0.01
+# Sensitivity table steps
+SENS_WACC_STEP = 0.01
+SENS_GROWTH_STEP = 0.005

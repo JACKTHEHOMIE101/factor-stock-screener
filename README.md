@@ -3,7 +3,7 @@
 Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
 For learning and research only. Not investment advice.
 
-**Status:** Phases 1–4 are done: data, scoring, the Excel workbook and the dashboard. Next up: a DCF module and a backtest.
+**Status:** Phases 1–4 are done (data, scoring, the Excel workbook and the dashboard), plus a DCF module. Next up: a backtest.
 
 ## How to run (Windows PowerShell)
 
@@ -62,6 +62,37 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
 
 Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 stocks against the Yahoo Finance website.
 
+## DCF valuation (Phase 5)
+
+Value any non-financial S&P 500 stock (run `main.py` first), from `G:\SCREENER`:
+
+```powershell
+.\.venv\Scripts\python.exe dcf.py MPC
+```
+
+The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **live formulas**. Blue cells are inputs: change beta or terminal growth and the value per share and the sensitivity table recalculate. The Excel formulas and the Python numbers are checked against each other and match.
+
+**How it works:**
+1. **History:** 4 years of revenue, operating cash flow, capital spending and interest from the financial statements.
+2. **Unlevered FCF:** operating cash flow + capital spending (a negative number) + interest × (1 − tax rate). Interest is added back so the cash belongs to lenders *and* shareholders.
+3. **Projection, 5 years:**
+   - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
+   - FCF = revenue × the FCF margin across all historical years, so a boom year can't be projected forever.
+4. **WACC:**
+   - Cost of equity = 10-year Treasury + **adjusted beta** × 5% equity risk premium.
+   - Adjusted beta = 0.67 × raw + 0.33 × 1.0, Bloomberg's standard, because measured betas drift toward 1.0.
+   - Cost of debt = interest ÷ debt, after tax. Equity and debt are weighted by market value.
+5. **Terminal value:** Gordon growth, year-5 FCF × (1 + g) ÷ (WACC − g).
+6. **Bridge:** enterprise value − debt + cash − minority interest = equity value, then ÷ shares = value per share.
+7. **Sensitivity:** value per share across WACC ±2% and terminal growth ±1%.
+
+**It refuses, with the reason, when a DCF would be dishonest:**
+- banks and insurers
+- negative average free cash flow
+- fewer than 3 years of complete statements
+
+It warns when WACC is within 1% of terminal growth, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad Yahoo data. The **Notes** sheet in each model lists every substitution plus the model's known limits.
+
 ## The dashboard (Phase 4)
 
 Run `main.py` first, then, from `G:\SCREENER`:
@@ -111,5 +142,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | `factors.py` | Winsorizes metrics and turns them into sector z-scores |
 | `scoring.py` | Builds factor scores, the composite score and the rank |
 | `export_excel.py` | Builds the formatted four-sheet Excel workbook |
+| `dcf.py` | DCF: pulls statements, runs the model, applies guardrails |
+| `dcf_excel.py` | Writes the formula-driven Excel DCF model |
 | `app.py` | Streamlit dashboard |
 | `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |

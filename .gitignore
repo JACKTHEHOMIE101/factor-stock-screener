@@ -20,3 +20,6 @@ screener_results.xlsx
 
 # Local Claude Code preview config
 .claude/
+
+# Generated DCF models (rebuild with dcf.py)
+dcf/
