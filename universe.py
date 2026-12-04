@@ -21,7 +21,9 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
         "Security": "name",
         "GICS Sector": "sector",
         "GICS Sub-Industry": "sub_industry",
-    })[["ticker", "name", "sector", "sub_industry"]]
+        "CIK": "cik",   # the company's SEC ID number, used by the DCF (sec.py)
+    })
+    df = df[[c for c in ["ticker", "name", "sector", "sub_industry", "cik"] if c in df.columns]]
 
     # Wikipedia writes Berkshire as BRK.B; Yahoo expects BRK-B.
     df["ticker"] = df["ticker"].str.strip().str.replace(".", "-", regex=False)

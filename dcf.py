@@ -8,7 +8,8 @@ What a DCF says: a business is worth the cash it will generate in the future,
 discounted back to today, because a dollar in five years is worth less than a
 dollar now. The steps:
 
-  1. History     4 years of revenue and cash flow from the financial statements
+  1. History     4 years of revenue and cash flow from the SEC 10-K filings
+                 (sec.py), with Yahoo only filling gaps; price and beta from Yahoo
   2. Free cash   unlevered FCF = operating cash flow - capital spending
                  + after-tax interest. "Unlevered" means the cash available to
                  ALL investors (lenders and shareholders) before debt payments.
@@ -34,6 +35,7 @@ import requests
 import yfinance as yf
 
 import config
+import sec
 
 
 class DCFRefused(Exception):
@@ -66,6 +68,7 @@ class Inputs:
     tax_rate: float
     cost_of_debt: float
     notes: list = field(default_factory=list)   # every assumption we had to make
+    sources: dict = field(default_factory=dict)  # item -> where its number came from
 
 
 # ---------------------------------------------------------------------------
@@ -129,21 +132,58 @@ def get_inputs(ticker: str) -> Inputs:
             "or on price-to-book vs return on equity.")
 
     t = yf.Ticker(ticker)
-    inc, cf = t.income_stmt, t.cashflow
-    qbs = t.quarterly_balance_sheet
-    bs = qbs if qbs is not None and not qbs.empty else t.balance_sheet
     info = t.info
+    notes, sources = [], {}
+    yahoo_hist, yahoo_bs, yahoo_bs_date = _yahoo_statements(t)
 
-    hist = pd.DataFrame({
-        "revenue": _row(inc, "Total Revenue"),
-        "ocf": _row(cf, "Operating Cash Flow"),
-        "capex": _row(cf, "Capital Expenditure"),
-        "interest": _row(inc, "Interest Expense", "Interest Expense Non Operating"),
-        "tax_provision": _row(inc, "Tax Provision"),
-        "pretax_income": _row(inc, "Pretax Income"),
-    }).sort_index()   # oldest first
+    # --- Statements: SEC filings first, Yahoo only to fill gaps -------------
+    try:
+        facts = sec.get_facts(ticker)
+        sec_hist, tags = sec.annual_history(facts)
+        hist = pd.DataFrame({k: v for k, v in sec_hist.items() if k != "years"},
+                            index=pd.to_datetime(sec_hist["years"]), dtype=float)
+        for item in hist.columns:
+            gaps = hist.index[hist[item].isna()]
+            filled = 0
+            for d in gaps:
+                y = _nearest(yahoo_hist, d)
+                if y is not None and pd.notna(yahoo_hist.at[y, item]):
+                    hist.at[d, item] = yahoo_hist.at[y, item]
+                    filled += 1
+            if item in tags:
+                sources[item] = f"SEC 10-K ({tags[item]})"
+                if filled:
+                    sources[item] += f"; Yahoo for {filled} missing year(s)"
+            else:
+                sources[item] = ("Yahoo (no matching SEC label)" if filled
+                                 else "not reported")
+            if filled:
+                notes.append(f"{item}: {filled} year(s) missing in SEC filings, "
+                             "filled from Yahoo.")
+        bs_vals, bs_tags, bs_date = sec.balance_sheet(facts)
+        sec_shares, shares_src = sec.shares_outstanding(facts)
+    except sec.SECUnavailable as err:
+        notes.append(f"SEC data unavailable ({err}); every statement figure is from Yahoo.")
+        hist = yahoo_hist
+        sources = {item: "Yahoo" for item in hist.columns}
+        bs_vals, bs_tags, bs_date = {}, {}, None
+        sec_shares, shares_src = None, None
 
-    notes = []
+    # Balance sheet: SEC where found, Yahoo where not, labelled either way.
+    balance = {}
+    for item in ("debt", "cash", "minority"):
+        if bs_vals.get(item) is not None:
+            balance[item] = bs_vals[item]
+            sources[item] = f"SEC {bs_date} ({bs_tags[item]})"
+        else:
+            balance[item] = yahoo_bs.get(item, 0.0)
+            sources[item] = f"Yahoo {yahoo_bs_date}"
+            if bs_date:
+                notes.append(f"{item}: not found in SEC filings; used Yahoo.")
+    debt, cash, minority = balance["debt"], balance["cash"], balance["minority"]
+    latest_bs = bs_date or yahoo_bs_date
+    notes += _cross_check(hist, balance, sources, yahoo_hist, yahoo_bs)
+
     # yfinance often adds a 5th, completely empty year. That isn't missing
     # data, it's no data, so drop it quietly. Partial years are reported.
     hist = hist.dropna(how="all")
@@ -173,27 +213,45 @@ def get_inputs(ticker: str) -> Inputs:
                      f"used {config.FALLBACK_TAX_RATE:.0%} US federal rate.")
         tax_rate = config.FALLBACK_TAX_RATE
 
-    latest_bs = bs.columns[0]
-    def bs_val(*names):
-        v = _row(bs, *names).iloc[0]
-        return 0.0 if pd.isna(v) else float(v) / 1e6
-
-    debt = bs_val("Total Debt")
-    cash = bs_val("Cash Cash Equivalents And Short Term Investments",
-                  "Cash And Cash Equivalents")
-    minority = bs_val("Minority Interest")
-
     price = info.get("currentPrice") or info.get("regularMarketPrice")
-    shares = info.get("sharesOutstanding")
+    if sec_shares:
+        shares, sources["shares"] = sec_shares, f"SEC {shares_src}"
+        # The share count is as of the filing; the price is as of today. A
+        # stock split in between (Sandisk split 8-for-1 after its last 10-Q)
+        # would make every per-share number 8x wrong. Apply any splits since.
+        cover_date = pd.Timestamp(shares_src.split()[-1])
+        try:
+            splits = t.splits
+            splits.index = splits.index.tz_localize(None)
+            later = splits[splits.index > cover_date]
+        except Exception:
+            later = pd.Series(dtype=float)
+        if len(later):
+            ratio = float(later.prod())
+            shares *= ratio
+            sources["shares"] += f" x {ratio:g} for split(s) since"
+            notes.append(f"Share count adjusted x{ratio:g} for stock split(s) after "
+                         f"the {cover_date:%Y-%m-%d} filing.")
+        # Safety net: a big gap to Yahoo's current count means something
+        # (a split, merger or big buyback) happened that we haven't caught.
+        y_shares = (info.get("sharesOutstanding") or 0) / 1e6
+        if y_shares and abs(shares / y_shares - 1) > 0.10:
+            notes.append(f"SEC share count ({shares:,.0f}m) differs from Yahoo's current "
+                         f"count ({y_shares:,.0f}m) by more than 10%; check for a "
+                         "corporate action since the last filing.")
+    else:
+        shares = (info.get("sharesOutstanding") or 0) / 1e6
+        sources["shares"] = "Yahoo"
+    sources["price"] = sources["beta"] = "Yahoo"
     if not price or not shares:
-        raise DCFRefused("Yahoo has no current price or share count for this stock.")
+        raise DCFRefused("No current price or share count for this stock.")
 
     beta = info.get("beta")
     if beta is None or not (0 < beta < 4):
         notes.append(f"Raw beta unavailable or implausible ({beta}); used 1.0 (market average).")
         beta = 1.0
 
-    latest_interest = float(core["interest"].iloc[-1]) / 1e6
+    latest_interest = float(core["interest"].iloc[-1])
     cost_of_debt = latest_interest / debt if debt > 0 else 0.0
     if debt > 0 and not (0.005 <= cost_of_debt <= 0.15):
         notes.append(f"Interest/debt gives an implausible cost of debt ({cost_of_debt:.1%}); "
@@ -204,21 +262,105 @@ def get_inputs(ticker: str) -> Inputs:
     if cost_of_debt is None:
         cost_of_debt = rf + 0.015
 
-    to_m = lambda s: [float(v) / 1e6 for v in s]
+    as_list = lambda s: [float(v) for v in s]
     return Inputs(
         ticker=ticker, name=m["name"], sector=m["sector"],
         sub_industry=m["sub_industry"], rank=rank,
         years=[d.strftime("%Y-%m-%d") for d in core.index],
-        revenue=to_m(core["revenue"]), ocf=to_m(core["ocf"]),
-        capex=to_m(core["capex"]), interest=to_m(core["interest"]),
-        tax_provision=to_m(core["tax_provision"].fillna(0)),
-        pretax_income=to_m(core["pretax_income"].fillna(0)),
-        price=float(price), shares_m=float(shares) / 1e6,
-        debt_m=debt, cash_m=cash, minority_m=minority,
-        balance_sheet_date=latest_bs.strftime("%Y-%m-%d"),
+        revenue=as_list(core["revenue"]), ocf=as_list(core["ocf"]),
+        capex=as_list(core["capex"]), interest=as_list(core["interest"]),
+        tax_provision=as_list(core["tax_provision"].fillna(0)),
+        pretax_income=as_list(core["pretax_income"].fillna(0)),
+        price=float(price), shares_m=float(shares),
+        debt_m=float(debt), cash_m=float(cash), minority_m=float(minority),
+        balance_sheet_date=str(latest_bs),
         rf=rf, rf_source=rf_source, beta=float(beta),
-        tax_rate=float(tax_rate), cost_of_debt=float(cost_of_debt), notes=notes,
+        tax_rate=float(tax_rate), cost_of_debt=float(cost_of_debt),
+        notes=notes, sources=sources,
     )
+
+
+def _yahoo_statements(t):
+    """Yahoo's version of the statements, in $ millions: the fallback.
+
+    Returns (history indexed by fiscal year end, balance sheet dict, its date).
+    """
+    def safe(attr):
+        try:
+            df = getattr(t, attr)
+            return df if df is not None else pd.DataFrame()
+        except Exception:
+            return pd.DataFrame()
+
+    inc, cf = safe("income_stmt"), safe("cashflow")
+    qbs = safe("quarterly_balance_sheet")
+    bs = qbs if not qbs.empty else safe("balance_sheet")
+
+    hist = pd.DataFrame({
+        "revenue": _row(inc, "Total Revenue"),
+        "ocf": _row(cf, "Operating Cash Flow"),
+        "capex": _row(cf, "Capital Expenditure"),
+        "interest": _row(inc, "Interest Expense", "Interest Expense Non Operating"),
+        "tax_provision": _row(inc, "Tax Provision"),
+        "pretax_income": _row(inc, "Pretax Income"),
+    }).sort_index() / 1e6    # oldest first, $ millions
+
+    if bs.empty:
+        return hist, {}, None
+    def bs_val(*names):
+        v = _row(bs, *names).iloc[0]
+        return 0.0 if pd.isna(v) else float(v) / 1e6
+    balance = {
+        "debt": bs_val("Total Debt"),
+        "cash": bs_val("Cash Cash Equivalents And Short Term Investments",
+                       "Cash And Cash Equivalents"),
+        "minority": bs_val("Minority Interest"),
+    }
+    return hist, balance, bs.columns[0].strftime("%Y-%m-%d")
+
+
+CROSS_CHECK_GAP = 0.15   # flag SEC vs Yahoo differences bigger than 15%
+
+
+def _cross_check(hist, balance, sources, yahoo_hist, yahoo_bs) -> list:
+    """Compare SEC figures with Yahoo's and flag big disagreements.
+
+    Neither source is automatically right: Yahoo counts operating leases as
+    debt and sometimes adds extra lines to capex; the SEC data can hit the
+    wrong label. A flag means "open the filing and check this line".
+    """
+    flags = []
+    if hist.empty:
+        return flags
+    last = hist.index[-1]
+    y = _nearest(yahoo_hist, last)
+    pairs = []
+    for item in ("revenue", "ocf", "capex"):
+        if y is not None and str(sources.get(item, "")).startswith("SEC"):
+            pairs.append((item, hist.at[last, item], yahoo_hist.at[y, item]))
+    for item in ("debt", "cash"):
+        if str(sources.get(item, "")).startswith("SEC"):
+            pairs.append((item, balance[item], yahoo_bs.get(item)))
+    for item, a, b in pairs:
+        if a and b and pd.notna(a) and pd.notna(b) and abs(a / b - 1) > CROSS_CHECK_GAP:
+            why = (" (Yahoo includes operating leases in debt; we don't, because "
+                   "operating cash flow is already after rent)") if item == "debt" and a < b else ""
+            flags.append(f"Cross-check: SEC {item} ${a:,.0f}m vs Yahoo ${b:,.0f}m "
+                         f"({a / b - 1:+.0%}){why}. Worth checking in the filing.")
+    return flags
+
+
+def _nearest(df: pd.DataFrame, when, tolerance_days=10):
+    """The row label in df closest to date `when`, if within a few days.
+
+    Yahoo and the SEC sometimes date the same fiscal year a day or two apart
+    (52/53-week years), so exact matching would miss real matches.
+    """
+    if df.empty:
+        return None
+    gaps = abs(df.index - when)
+    i = gaps.argmin()
+    return df.index[i] if gaps[i] <= pd.Timedelta(days=tolerance_days) else None
 
 
 # ---------------------------------------------------------------------------

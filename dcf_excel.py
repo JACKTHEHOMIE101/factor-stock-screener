@@ -60,7 +60,7 @@ def write_dcf_workbook(i, r) -> str:
     ws["A1"] = f"{i.ticker}: {i.name}: discounted cash flow model"
     ws["A1"].font = Font(bold=True, size=14)
     ws["A2"] = (f"{i.sector} · $ millions except per-share · balance sheet as of "
-                f"{i.balance_sheet_date} · Source: Yahoo Finance via yfinance · "
+                f"{i.balance_sheet_date} · Sources: SEC filings + Yahoo Finance (see Source column) · "
                 "For research and learning only. Not investment advice.")
     ws["A2"].font = Font(italic=True, color="595959")
     ws["A3"] = "Blue = input you can change. Black = formula."
@@ -227,6 +227,21 @@ def write_dcf_workbook(i, r) -> str:
             ws[f"{c}{row}"].number_format = PRICE
     ws["E65"].fill = KEY_FILL      # centre = base case
 
+    # ---------------- Source column ----------------
+    # Where every input came from: SEC filing (and the exact XBRL label), or
+    # Yahoo. Nothing is mixed in silently.
+    ws.column_dimensions["H"].width = 44
+    src_style = Font(size=9, color="595959")
+    ws["H6"], ws["H15"] = "Source", "Source"
+    ws["H6"].font = ws["H15"].font = BOLD
+    for row, item in ((7, "revenue"), (8, "ocf"), (9, "capex"), (10, "interest"),
+                      (16, "price"), (17, "shares"), (18, "debt"), (19, "cash"),
+                      (20, "minority"), (22, "beta")):
+        ws.cell(row, 8, i.sources.get(item, "")).font = src_style
+    ws.cell(25, 8, "From SEC 10-K tax & pretax income" if
+            str(i.sources.get("tax_provision", "")).startswith("SEC") else
+            "From Yahoo tax & pretax income").font = src_style
+
     ws.freeze_panes = "B4"
 
     # ---------------- Notes sheet ----------------
@@ -235,8 +250,13 @@ def write_dcf_workbook(i, r) -> str:
     lines = [
         f"{i.ticker} DCF: sources and assumptions",
         "",
-        "Sources: income statement, cash flow statement, balance sheet, price, "
-        f"beta and shares from Yahoo Finance (yfinance). Risk-free rate: {i.rf_source}.",
+        "Sources: financial statements, debt, cash, minority interest and shares from "
+        "the company's SEC filings (EDGAR XBRL), with Yahoo Finance only where an "
+        "item was missing (see the Source column). Share price and beta: Yahoo "
+        f"Finance. Risk-free rate: {i.rf_source}.",
+        "",
+        "Source of each input:",
+        *[f"  - {k}: {v}" for k, v in i.sources.items()],
         f"Screener rank: {i.rank if i.rank else 'not ranked'}.",
         "",
         "Assumptions the model had to make:",

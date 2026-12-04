@@ -73,7 +73,7 @@ Value any non-financial S&P 500 stock (run `main.py` first), from `G:\SCREENER`:
 The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **live formulas**. Blue cells are inputs: change beta or terminal growth and the value per share and the sensitivity table recalculate. The Excel formulas and the Python numbers are checked against each other and match.
 
 **How it works:**
-1. **History:** 4 years of revenue, operating cash flow, capital spending and interest from the financial statements.
+1. **History:** 4 years of revenue, operating cash flow, capital spending and interest from the company's **10-K filings on SEC EDGAR** (see below).
 2. **Unlevered FCF:** operating cash flow + capital spending (a negative number) + interest × (1 − tax rate). Interest is added back so the cash belongs to lenders *and* shareholders.
 3. **Projection, 5 years:**
    - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
@@ -91,7 +91,23 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 - negative average free cash flow
 - fewer than 3 years of complete statements
 
-It warns when WACC is within 1% of terminal growth, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad Yahoo data. The **Notes** sheet in each model lists every substitution plus the model's known limits.
+It warns when WACC is within 1% of terminal growth, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad data. The **Notes** sheet in each model lists every substitution plus the model's known limits.
+
+### Where the DCF's numbers come from (`sec.py`)
+| Data | Source |
+|---|---|
+| Revenue, cash flow, capital spending, interest, tax, pretax income | SEC 10-K filings (EDGAR XBRL "company facts") |
+| Debt, cash, minority interest | SEC, from the latest 10-Q or 10-K balance sheet |
+| Shares outstanding | SEC filing cover page, adjusted for any stock split since |
+| Share price, beta | Yahoo Finance (the SEC doesn't publish these) |
+
+- **Companies label the same item differently**, so each item has a list of known XBRL labels to try. Whichever label was used is printed in the Excel model's **Source** column.
+- **If an item isn't in the filings, Yahoo fills that item only,** and the Source column and Notes sheet say so.
+- **SEC vs Yahoo cross-check:** a gap over 15% on revenue, cash flow, capex, debt or cash is flagged as a warning.
+- **Debt excludes operating leases, on purpose.** Yahoo's "Total Debt" includes them; MGM, for example, has $5.7B of borrowings but $29.4B with its casino leases. Operating cash flow is already after rent, so counting leases as debt too would charge the company twice.
+- **Reliability test:** on 20 random non-financial S&P 500 stocks, about 95% of inputs came straight from SEC filings, and all five large debt gaps against Yahoo traced back to leases.
+
+The SEC data is cached in `data/cache/sec/` for 7 days. The SEC asks automated tools to identify themselves; if it ever refuses requests, set an `SEC_USER_AGENT` environment variable to `"Your Name your@email.com"`.
 
 ## The dashboard (Phase 4)
 
@@ -143,6 +159,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | `scoring.py` | Builds factor scores, the composite score and the rank |
 | `export_excel.py` | Builds the formatted four-sheet Excel workbook |
 | `dcf.py` | DCF: pulls statements, runs the model, applies guardrails |
+| `sec.py` | Reads official reported financials from SEC EDGAR for the DCF |
 | `dcf_excel.py` | Writes the formula-driven Excel DCF model |
 | `app.py` | Streamlit dashboard |
 | `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |
