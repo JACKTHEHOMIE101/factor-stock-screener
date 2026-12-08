@@ -248,6 +248,16 @@ def build_metrics(universe: pd.DataFrame, fundamentals: pd.DataFrame,
     # Implausibly tiny P/B: a Yahoo data error (see config.MIN_PLAUSIBLE_PB).
     blank(df["pb"] < config.MIN_PLAUSIBLE_PB, "pb", "implausible P/B (data error)")
 
+    # Growth off a depressed base: cap, don't blank. "Earnings more than
+    # doubled" is real information; "+13,005%" is mostly last year's collapse.
+    for col in ("rev_growth", "eps_growth"):
+        over = df[col].abs() > config.GROWTH_CAP
+        for t in df.index[over]:
+            log.append({"ticker": t, "metric": col, "bad_value": df.at[t, col],
+                        "reason": f"capped at +/-{config.GROWTH_CAP:.0%} "
+                                  "(growth off a depressed base)"})
+        df[col] = df[col].clip(-config.GROWTH_CAP, config.GROWTH_CAP)
+
     # --- Metrics that don't apply ----------------------------------------
     # These aren't "missing", they're "not used" for that kind of company.
     # We blank them so they can't sneak into a score, but we don't log them as

@@ -54,7 +54,7 @@ def data_quality_report(df, cleaning_log, exclusions, failures, as_of):
         print(f"  {sector:<26}{n:>4} stocks   {pct:>5.1%} missing")
 
     # --- Bad values we blanked -------------------------------------------
-    print(f"\nValues blanked as bad data: {len(cleaning_log)}")
+    print(f"\nValues blanked or capped as bad data: {len(cleaning_log)}")
     if len(cleaning_log):
         for reason, n in cleaning_log["reason"].value_counts().items():
             print(f"  {n:>4}  {reason}")

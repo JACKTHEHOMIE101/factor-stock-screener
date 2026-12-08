@@ -28,10 +28,25 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     # Wikipedia writes Berkshire as BRK.B; Yahoo expects BRK-B.
     df["ticker"] = df["ticker"].str.strip().str.replace(".", "-", regex=False)
 
-    # Banks and insurers get different Value/Quality metrics (see config.py).
-    pattern = "|".join(config.FINANCIAL_SUB_INDUSTRY_WORDS)
-    df["is_financial"] = df["sub_industry"].str.contains(pattern, case=False, na=False)
-    return df.reset_index(drop=True)
+    return _flag_financials(df).reset_index(drop=True)
+
+
+def _flag_financials(df: pd.DataFrame) -> pd.DataFrame:
+    """Mark banks and insurers, which get different Value/Quality metrics.
+
+    Run on the backup file too, so a change to the rules in config.py takes
+    effect even when Wikipedia is down.
+    """
+    df = df.copy()
+    df["is_financial"] = (df["sub_industry"].isin(config.FINANCIAL_SUB_INDUSTRIES)
+                          | df["ticker"].isin(config.FINANCIAL_TICKERS))
+    known = config.FINANCIAL_SUB_INDUSTRIES | config.NON_FINANCIAL_SUB_INDUSTRIES
+    unknown = df.loc[(df["sector"] == "Financials") & ~df["sub_industry"].isin(known),
+                     "sub_industry"].unique()
+    if len(unknown):
+        print(f"WARNING: Financials sub-industries not in config.py, scored as "
+              f"non-banks: {', '.join(unknown)}. Add each to one of the two lists.")
+    return df
 
 
 def get_sp500() -> pd.DataFrame:
@@ -63,7 +78,7 @@ def get_sp500() -> pd.DataFrame:
 
     except Exception as err:
         if config.TICKER_BACKUP.exists():
-            df = pd.read_csv(config.TICKER_BACKUP)
+            df = _flag_financials(pd.read_csv(config.TICKER_BACKUP))
             print(f"Universe: Wikipedia failed ({err}). "
                   f"Using backup copy with {len(df)} stocks.")
             return df

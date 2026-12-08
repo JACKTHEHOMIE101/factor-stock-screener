@@ -41,6 +41,13 @@ PRICE_HISTORY_PERIOD = "13mo"
 # Yahoo bug (Berkshire's book value per share is reported for the A shares
 # while the price is for the B shares, giving P/B = 0.001).
 MIN_PLAUSIBLE_PB = 0.1
+# Growth is capped at +/-100% before scoring. Yahoo's growth figures compare
+# the latest quarter with the same quarter a year earlier, so a company coming
+# off a near-zero quarter shows absurd numbers (Air Products: +13,005% EPS
+# growth). Past "more than doubled", the size of the number mostly measures
+# how bad last year was, not how good this year is. 70 of ~500 stocks were
+# above +100% on EPS growth when this was added (Dec 2026).
+GROWTH_CAP = 1.0
 
 # ---------------------------------------------------------------------------
 # Factors and metrics
@@ -74,9 +81,31 @@ FACTORS = ["Value", "Quality", "Momentum", "Growth"]
 FINANCIAL_SKIP = {"ev_ebitda", "debt_to_equity"}
 NON_FINANCIAL_SKIP = {"pb"}
 
-# Banks and insurers are spotted by their official GICS sub-industry name.
-# Anything containing one of these words counts.
-FINANCIAL_SUB_INDUSTRY_WORDS = ["Bank", "Insurance", "Reinsurance"]
+# Banks and insurers are spotted by their official GICS sub-industry, by
+# exact name. (Matching the word "Bank" used to catch "Asset Management &
+# Custody Banks", so BlackRock and KKR were scored as banks; "Insurance"
+# caught insurance brokers like Aon, which are fee businesses with normal debt.)
+FINANCIAL_SUB_INDUSTRIES = {
+    "Diversified Banks", "Regional Banks", "Investment Banking & Brokerage",
+    "Consumer Finance",          # AmEx, Capital One, Synchrony: deposit-funded lenders
+    "Commercial & Residential Mortgage Finance",   # Rocket: borrows to fund mortgages
+    "Life & Health Insurance", "Multi-line Insurance",
+    "Property & Casualty Insurance", "Reinsurance",
+}
+# Financials sub-industries that are deliberately NOT treated as banks:
+# fee businesses where EV/EBITDA and debt/equity mean what they normally mean.
+# Any Financials sub-industry in neither set triggers a warning, so a GICS
+# rename can't silently change how a stock is scored.
+NON_FINANCIAL_SUB_INDUSTRIES = {
+    "Asset Management & Custody Banks", "Insurance Brokers",
+    "Financial Exchanges & Data", "Transaction & Payment Processing Services",
+    "Multi-Sector Holdings",
+}
+# Companies filed under asset management that run bank or insurer balance
+# sheets: the three custody banks (deposit-taking banks), and managers that
+# consolidate an insurer (Apollo/Athene, KKR/Global Atlantic) or a bank and
+# annuity book (Ameriprise). These are scored as financials.
+FINANCIAL_TICKERS = {"BNY", "STT", "NTRS", "APO", "KKR", "AMP"}
 
 # ---------------------------------------------------------------------------
 # Scoring (used in Phase 2)
@@ -128,6 +157,16 @@ BETA_RAW_WEIGHT = 0.67
 # Used only if the company's own effective tax rate is nonsense (negative
 # or over 40%, which happens with one-off charges). 21% = US federal rate.
 FALLBACK_TAX_RATE = 0.21
+# Automakers whose balance sheet is mostly a car-loan lender (a "captive
+# finance" arm). Its $100bn+ of borrowing is the lender's raw material, like
+# a bank's deposits, but a DCF counts it as company debt: the cheap debt drags
+# WACC down to 3-4% and the model said GM was worth +1,169% and Ford +4,740%.
+# They are refused, with this reason, like banks. Caterpillar, Deere and
+# PACCAR also have finance arms but small enough that their DCFs stay sane.
+DCF_CAPTIVE_FINANCE = {"GM": "GM Financial", "F": "Ford Credit"}
+# Warn when debt is more than this share of (debt + market cap): the WACC is
+# then mostly the cost of debt, and the valuation leans on it heavily.
+DCF_HIGH_DEBT_WEIGHT = 0.5
 # Warn when WACC is within this distance of terminal growth: the terminal
 # value formula divides by (WACC - g), which explodes as that gap shrinks.
 MIN_WACC_GROWTH_GAP = 0.01

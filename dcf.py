@@ -134,6 +134,16 @@ def get_inputs(ticker: str) -> Inputs:
             "Banks are valued with a dividend discount or excess-return model, "
             "or on price-to-book vs return on equity.")
 
+    # Guardrail 1b: automakers that are mostly a car-loan lender.
+    if ticker in config.DCF_CAPTIVE_FINANCE:
+        arm = config.DCF_CAPTIVE_FINANCE[ticker]
+        raise DCFRefused(
+            f"{ticker}'s balance sheet is dominated by {arm}, its car-loan arm. "
+            "That debt is a lender's raw material, like a bank's deposits, but a "
+            "DCF treats it as company debt, which drags the discount rate down "
+            "to 3-4% and the value up by 10x or more. Value the car business on "
+            "EV/EBIT and the finance arm on price-to-book separately instead.")
+
     t = yf.Ticker(ticker)
     info = t.info
     notes, sources = [], {}
@@ -505,6 +515,12 @@ def run_dcf(i: Inputs) -> dict:
         warnings.append(
             f"WACC ({w['wacc']:.1%}) is within {config.MIN_WACC_GROWTH_GAP:.0%} of "
             f"terminal growth ({g:.1%}); the terminal value is unreliable.")
+
+    if 1 - w["weight_equity"] > config.DCF_HIGH_DEBT_WEIGHT:
+        warnings.append(
+            f"Debt is {1 - w['weight_equity']:.0%} of the capital structure, so the "
+            f"WACC ({w['wacc']:.1%}) is mostly the cost of debt. Check that the debt "
+            "is really corporate borrowing, not a lending arm's.")
 
     proj = project(i, g)
     n = config.DCF_YEARS

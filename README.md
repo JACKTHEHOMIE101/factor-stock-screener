@@ -3,7 +3,9 @@
 Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
 For learning and research only. Not investment advice.
 
-**Status:** Phases 1–4 are done (data, scoring, the Excel workbook and the dashboard), plus a DCF module. Next up: a backtest.
+**Status:** Complete: data, scoring, the Excel workbook, the dashboard and a DCF module.
+
+**Not built, on purpose: a backtest.** Yahoo only gives *today's* fundamentals. Testing the strategy on past years would score 2022 stocks with 2026 numbers (look-ahead bias) and make the results look far better than they could have been. An honest backtest needs point-in-time fundamentals, which are a paid dataset.
 
 ## How to run (Windows PowerShell)
 
@@ -37,8 +39,12 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
      - a negative EV/EBITDA
      - ROE, debt/equity and P/B when shareholder equity is negative
      - a P/B under 0.1 (a Yahoo data error)
+   - Revenue and earnings growth are **capped at ±100%**. Yahoo compares the latest quarter with the same quarter a year earlier, so a company coming off a near-zero quarter shows numbers like +13,005% (Air Products). Past "more than doubled", the number mostly measures how bad last year was.
    - Every blanked value is logged in `data/cache/cleaning_log.csv`.
-5. **Banks and insurers** (spotted by GICS sub-industry) skip EV/EBITDA and debt/equity, because a bank's "debt" is customer deposits. They use price-to-book instead.
+5. **Banks, lenders and insurers** skip EV/EBITDA and debt/equity, because a bank's "debt" is customer deposits. They use price-to-book instead.
+   - They are picked by exact GICS sub-industry (lists in `config.py`): banks, brokers, consumer and mortgage lenders, insurers.
+   - Asset managers (BlackRock, Blackstone) and insurance brokers (Aon, Marsh) are **not** treated as banks: they are fee businesses. The exceptions, scored as financials, are the custody banks (BNY, State Street, Northern Trust) and managers that own an insurer or bank (Apollo, KKR, Ameriprise).
+   - A Financials sub-industry that is in neither list prints a warning, so a GICS rename can't silently change how a stock is scored.
 6. **Exclusions.** A stock is dropped if any factor has no usable metrics, or if more than half its metrics are missing. The list and the reasons are saved to `data/cache/exclusions.csv`.
 
 ## How the scoring works (Phase 2)
@@ -91,10 +97,11 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 
 **It refuses, with the reason, when a DCF would be dishonest:**
 - banks and insurers
+- GM and Ford, whose car-loan arms make their debt a lender's, not the company's
 - negative average free cash flow, or a terminal margin heading below zero
 - fewer than 3 years of complete statements
 
-It warns when WACC is within 1% of terminal growth, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad data. The **Notes** sheet in each model lists every substitution plus the model's known limits.
+It warns when WACC is within 1% of terminal growth, when debt is over half the capital structure, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad data. The **Notes** sheet in each model lists every substitution plus the model's known limits.
 
 ### Where the DCF's numbers come from (`sec.py`)
 | Data | Source |
@@ -150,6 +157,13 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | Quality | ROE, operating margin, debt/equity | Higher ROE and margin, lower debt |
 | Momentum | 12-1 month return, 6-month return | Higher |
 | Growth | Revenue growth YoY, earnings growth YoY | Higher |
+
+## Known limitations
+
+- **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings in the DCF, but not audited line by line.
+- **Growth is one quarter against the same quarter last year.** The ±100% cap stops the absurd cases, but a bounce-back quarter still scores well.
+- **Cyclical peaks rank high.** Memory-chip makers (Sandisk, Micron) sit near the top at peak earnings: cheap on today's profits, which may not last. A value trap the screener can't see.
+- **The DCF is mechanical.** Revenue is projected from history, not from guidance or segments, and most stocks read as overvalued at standard discount rates (see Calibration above).
 
 ## Files
 
