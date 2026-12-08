@@ -75,20 +75,23 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 **How it works:**
 1. **History:** 4 years of revenue, operating cash flow, capital spending and interest from the company's **10-K filings on SEC EDGAR** (see below).
 2. **Unlevered FCF:** operating cash flow + capital spending (a negative number) + interest × (1 − tax rate). Interest is added back so the cash belongs to lenders *and* shareholders.
-3. **Projection, 5 years:**
+3. **Projection, 10 years:**
    - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
-   - FCF = revenue × the FCF margin across all historical years, so a boom year can't be projected forever.
+   - FCF margin starts at the last 2 years' level and moves halfway back to the all-history average by year 10 (`MARGIN_REVERSION`). A cyclical peak is still pulled down; a real improvement keeps half its gain.
 4. **WACC:**
-   - Cost of equity = 10-year Treasury + **adjusted beta** × 5% equity risk premium.
+   - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).
    - Adjusted beta = 0.67 × raw + 0.33 × 1.0, Bloomberg's standard, because measured betas drift toward 1.0.
    - Cost of debt = interest ÷ debt, after tax. Equity and debt are weighted by market value.
-5. **Terminal value:** Gordon growth, year-5 FCF × (1 + g) ÷ (WACC − g).
+5. **Terminal value:** Gordon growth, year-10 FCF × (1 + g) ÷ (WACC − g).
 6. **Bridge:** enterprise value − debt + cash − minority interest = equity value, then ÷ shares = value per share.
 7. **Sensitivity:** value per share across WACC ±2% and terminal growth ±1%.
+8. **Reverse DCF:** the starting revenue growth today's price implies, holding everything else fixed. "The price assumes 21% growth; the company has grown 9%" is usually more useful than "44% overvalued".
+
+**Calibration (December 2026).** On the same 22-stock sample, the old settings (5 years, flat all-history margin, 5% premium) gave a median of −56%; the current ones give −44%, with 6 of 18 valued above their price. Most stocks still read as overvalued, and that is the honest answer at these assumptions rather than a bug: at a 7–10% WACC and 2.5% terminal growth, a stock trading at 30× free cash flow needs roughly 15–25% early growth to be worth its price, which is what the reverse DCF shows. The settings were not tuned further to make the median look better.
 
 **It refuses, with the reason, when a DCF would be dishonest:**
 - banks and insurers
-- negative average free cash flow
+- negative average free cash flow, or a terminal margin heading below zero
 - fewer than 3 years of complete statements
 
 It warns when WACC is within 1% of terminal growth, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad data. The **Notes** sheet in each model lists every substitution plus the model's known limits.

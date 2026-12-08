@@ -88,7 +88,7 @@ def write_dcf_workbook(i, r) -> str:
     A = {k: f"$B${row}" for k, row in {
         "price": 16, "shares": 17, "debt": 18, "cash": 19, "minority": 20,
         "rf": 21, "beta": 22, "erp": 23, "kd": 24, "tax": 25, "g": 26,
-        "g0": 27, "margin": 28}.items()}
+        "g0": 27, "m0": 28, "m_long": 29, "rev": 30, "m_end": 31}.items()}
 
     ws.cell(11, 1, "Unlevered free cash flow").font = BOLD
     ws.cell(12, 1, "FCF margin")
@@ -106,6 +106,7 @@ def write_dcf_workbook(i, r) -> str:
                    "shareholders").font = Font(italic=True, color="595959")
 
     # ---------------- Assumptions ----------------
+    n = config.DCF_YEARS
     header(15, "ASSUMPTIONS")
     put(16, "Share price", i.price, PRICE, True, "Latest Yahoo price")
     put(17, "Shares outstanding (m)", i.shares_m, '#,##0.0', True)
@@ -117,115 +118,138 @@ def write_dcf_workbook(i, r) -> str:
     put(22, "Raw beta", i.beta, "0.00", True,
         "How much the stock moved with the market over 5 years (1.0 = in line)")
     put(23, "Equity risk premium", config.EQUITY_RISK_PREMIUM, PCT, True,
-        "Extra return demanded for stocks over Treasuries (4-6% is the usual range)")
+        "Extra return demanded for stocks over Treasuries. Damodaran's implied "
+        "S&P 500 premium (4.42% on 1 Jul 2026)")
     put(24, "Pre-tax cost of debt", i.cost_of_debt, PCT2, True,
         "Latest interest expense / total debt")
     put(25, "Tax rate", i.tax_rate, PCT, True,
         "Effective rate: total tax / total pretax income over the history")
     put(26, "Terminal growth", config.TERMINAL_GROWTH, PCT, True,
-        "Growth forever after year 5; keep at or below long-run GDP growth")
+        f"Growth forever after year {n}; keep at or below long-run GDP growth")
     n_span = n_hist - 1
     put(27, "Starting revenue growth",
         f"=MAX({config.MIN_START_GROWTH},MIN({config.MAX_START_GROWTH},"
         f"({last}7/{first}7)^(1/{n_span})-1))", PCT, False,
         f"{n_span}-yr compound growth, capped at {config.MIN_START_GROWTH:.0%} to "
         f"{config.MAX_START_GROWTH:.0%}. Type a number here to override.")
-    put(28, "FCF margin", f"=SUM({first}11:{last}11)/SUM({first}7:{last}7)", PCT, False,
-        "Total FCF / total revenue across all years: smooths out booms and busts. "
-        "Type a number here to override.")
+    k = config.RECENT_MARGIN_YEARS
+    r0 = hc[-k]
+    put(28, f"Recent FCF margin (last {k} yrs)",
+        f"=SUM({r0}11:{last}11)/SUM({r0}7:{last}7)", PCT, False,
+        "Where the margin is now: year 1 of the projection starts here")
+    put(29, "Long-run FCF margin (all years)",
+        f"=SUM({first}11:{last}11)/SUM({first}7:{last}7)", PCT, False,
+        "Total FCF / total revenue across all years: smooths out booms and busts")
+    put(30, "Margin reversion by final year", config.MARGIN_REVERSION, '0%', True,
+        "Share of the gap closed: 0% = recent margin forever, 100% = all-year average")
+    put(31, "Terminal FCF margin", f"={A['m0']}+({A['m_long']}-{A['m0']})*{A['rev']}",
+        PCT, False, f"Reached in year {n} and carried forever. Type a number here to override.")
 
     w_raw = config.BETA_RAW_WEIGHT
-    put(29, "Adjusted beta", f"={w_raw}*{A['beta']}+{round(1 - w_raw, 2)}*1", "0.00",
+    put(32, "Adjusted beta", f"={w_raw}*{A['beta']}+{round(1 - w_raw, 2)}*1", "0.00",
         note=f"Bloomberg/Blume: {w_raw} x raw + {round(1 - w_raw, 2)} x 1.0. Betas drift toward 1.0")
 
     # ---------------- WACC ----------------
-    header(30, "DISCOUNT RATE (WACC)")
-    put(31, "Cost of equity", f"={A['rf']}+B29*{A['erp']}", PCT2,
+    header(33, "DISCOUNT RATE (WACC)")
+    put(34, "Cost of equity", f"={A['rf']}+B32*{A['erp']}", PCT2,
         note="CAPM: risk-free + adjusted beta x equity risk premium")
-    put(32, "After-tax cost of debt", f"={A['kd']}*(1-{A['tax']})", PCT2, note="Interest is tax-deductible")
-    put(33, "Market value of equity", f"={A['price']}*{A['shares']}", M)
-    put(34, "Equity weight", f"=B33/(B33+{A['debt']})", PCT)
-    put(35, "Debt weight", "=1-B34", PCT)
-    wacc = put(36, "WACC", "=B34*B31+B35*B32", PCT2, bold=True,
+    put(35, "After-tax cost of debt", f"={A['kd']}*(1-{A['tax']})", PCT2, note="Interest is tax-deductible")
+    put(36, "Market value of equity", f"={A['price']}*{A['shares']}", M)
+    put(37, "Equity weight", f"=B36/(B36+{A['debt']})", PCT)
+    put(38, "Debt weight", "=1-B37", PCT)
+    wacc = put(39, "WACC", "=B37*B34+B38*B35", PCT2, bold=True,
                note="Blended return lenders and shareholders demand")
-    ws["B36"].fill = KEY_FILL
+    ws["B39"].fill = KEY_FILL
 
     # ---------------- Projection ----------------
-    n = config.DCF_YEARS
-    pc = [col(3 + k) for k in range(n)]               # projection columns C..
-    header(38, "PROJECTION ($m)")
-    ws.cell(39, 1, "Year").font = BOLD
-    ws.cell(39, 2, f"Base {i.years[-1][:4]}").font = BOLD
+    pc = [col(3 + k) for k in range(n)]               # projection columns C..L
+    note_col = 3 + n                                  # first free column after them
+    ws.column_dimensions[col(note_col)].width = 60
+    header(41, "PROJECTION ($m)")
+    for c in range(9, note_col + 1):                  # stretch the header bar
+        ws.cell(41, c).fill = HEAD_FILL
+    ws.cell(42, 1, "Year").font = BOLD
+    ws.cell(42, 2, f"Base {i.years[-1][:4]}").font = BOLD
     for k, c in enumerate(pc):
-        ws[f"{c}39"] = k + 1
-        ws[f"{c}39"].font = BOLD
-    ws.cell(40, 1, "Revenue growth")
-    ws.cell(41, 1, "Revenue")
-    ws.cell(42, 1, "Unlevered free cash flow").font = BOLD
-    ws.cell(43, 1, "Discount factor")
-    ws.cell(44, 1, "Present value of FCF")
-    ws["B41"] = f"={last}7"
-    ws["B41"].number_format = M
+        ws[f"{c}42"] = k + 1
+        ws[f"{c}42"].font = BOLD
+    for row, label in ((43, "Revenue growth"), (44, "Revenue"), (45, "FCF margin"),
+                       (46, "Unlevered free cash flow"), (47, "Discount factor"),
+                       (48, "Present value of FCF")):
+        ws.cell(row, 1, label)
+    ws["A46"].font = BOLD
+    ws["B44"] = f"={last}7"
+    ws["B44"].number_format = M
     prev = "B"
     for c in pc:
-        ws[f"{c}40"] = f"={A['g0']}+({A['g']}-{A['g0']})*({c}39-1)/{n - 1}"
-        ws[f"{c}41"] = f"={prev}41*(1+{c}40)"
-        ws[f"{c}42"] = f"={c}41*{A['margin']}"
-        ws[f"{c}43"] = f"=1/(1+{wacc})^{c}39"
-        ws[f"{c}44"] = f"={c}42*{c}43"
-        for rr, fmt in ((40, PCT), (41, M), (42, M), (43, "0.000"), (44, M)):
+        ws[f"{c}43"] = f"={A['g0']}+({A['g']}-{A['g0']})*({c}42-1)/{n - 1}"
+        ws[f"{c}44"] = f"={prev}44*(1+{c}43)"
+        ws[f"{c}45"] = f"={A['m0']}+({A['m_end']}-{A['m0']})*({c}42-1)/{n - 1}"
+        ws[f"{c}46"] = f"={c}44*{c}45"
+        ws[f"{c}47"] = f"=1/(1+{wacc})^{c}42"
+        ws[f"{c}48"] = f"={c}46*{c}47"
+        for rr, fmt in ((43, PCT), (44, M), (45, PCT), (46, M), (47, "0.000"), (48, M)):
             ws[f"{c}{rr}"].number_format = fmt
-        ws[f"{c}42"].font = BOLD
+        ws[f"{c}46"].font = BOLD
         prev = c
-    ws.cell(40, 9, "Fades in a straight line from starting growth (year 1) to "
-                   "terminal growth (final year)").font = Font(italic=True, color="595959")
-    ws.cell(43, 9, "1 / (1 + WACC) ^ year: what $1 in that year is worth today"
-            ).font = Font(italic=True, color="595959")
+    grey = Font(italic=True, color="595959")
+    ws.cell(43, note_col, "Fades in a straight line from starting growth (year 1) to "
+                          "terminal growth (final year)").font = grey
+    ws.cell(45, note_col, "Moves in a straight line from the recent margin to the "
+                          "terminal margin").font = grey
+    ws.cell(47, note_col, "1 / (1 + WACC) ^ year: what $1 in that year is worth today").font = grey
     fc, lc = pc[0], pc[-1]
 
     # ---------------- Valuation ----------------
-    header(46, "VALUATION ($m)")
-    put(47, "Present value of 5-year FCF", f"=SUM({fc}44:{lc}44)", M)
-    put(48, "Terminal value (in year 5)",
-        f"={lc}42*(1+{A['g']})/({wacc}-{A['g']})", M,
+    header(50, "VALUATION ($m)")
+    put(51, f"Present value of {n}-year FCF", f"=SUM({fc}48:{lc}48)", M)
+    put(52, f"Terminal value (in year {n})",
+        f"={lc}46*(1+{A['g']})/({wacc}-{A['g']})", M,
         note="Gordon growth: next year's FCF / (WACC - growth)")
-    put(49, "Present value of terminal value", f"=B48*{lc}43", M)
-    put(50, "Enterprise value", "=B47+B49", M, bold=True)
-    put(51, "Less: debt", f"=-{A['debt']}", M)
-    put(52, "Plus: cash", f"={A['cash']}", M)
-    put(53, "Less: minority interest", f"=-{A['minority']}", M)
-    put(54, "Equity value", "=SUM(B50:B53)", M, bold=True)
-    put(55, "Value per share", f"=B54/{A['shares']}", PRICE, bold=True)
-    ws["B55"].fill = KEY_FILL
-    put(56, "Current share price", f"={A['price']}", PRICE)
-    put(57, "Upside / (downside)", "=B55/B56-1", '+0%;-0%;0%', bold=True)
-    put(58, "Terminal value share of EV", "=B49/B50", PCT,
-        note="Over ~75% means the answer depends mostly on the years after 5")
+    put(53, "Present value of terminal value", f"=B52*{lc}47", M)
+    put(54, "Enterprise value", "=B51+B53", M, bold=True)
+    put(55, "Less: debt", f"=-{A['debt']}", M)
+    put(56, "Plus: cash", f"={A['cash']}", M)
+    put(57, "Less: minority interest", f"=-{A['minority']}", M)
+    put(58, "Equity value", "=SUM(B54:B57)", M, bold=True)
+    put(59, "Value per share", f"=B58/{A['shares']}", PRICE, bold=True)
+    ws["B59"].fill = KEY_FILL
+    put(60, "Current share price", f"={A['price']}", PRICE)
+    put(61, "Upside / (downside)", "=B59/B60-1", '+0%;-0%;0%', bold=True)
+    put(62, "Terminal value share of EV", "=B53/B54", PCT,
+        note=f"Over ~75% means the answer depends mostly on the years after {n}")
+    ig = r.get("implied_growth")
+    put(63, "Reverse DCF: growth the price implies",
+        ig if ig is not None else "outside -30% to +60%",
+        PCT if ig is not None else None, bold=True,
+        note=("Starting growth (B27) that makes value = price, all else fixed. A value "
+              "from Python, not a formula: to redo it, Data > What-If Analysis > Goal "
+              "Seek: set B61 to 0 by changing B27"))
 
     # ---------------- Sensitivity ----------------
-    header(60, "SENSITIVITY: VALUE PER SHARE")
-    ws["A61"] = ("Rows: WACC. Columns: terminal growth. Projected cash flows held "
+    header(65, "SENSITIVITY: VALUE PER SHARE")
+    ws["A66"] = ("Rows: WACC. Columns: terminal growth. Projected cash flows held "
                  "fixed; only the discount rate and terminal growth change.")
-    ws["A61"].font = Font(italic=True, color="595959")
-    ws["B62"] = "WACC \\ g"
-    ws["B62"].font = BOLD
+    ws["A66"].font = Font(italic=True, color="595959")
+    ws["B67"] = "WACC \\ g"
+    ws["B67"].font = BOLD
     steps = (-2, -1, 0, 1, 2)
     gcols = [col(3 + k) for k in range(5)]
     for k, c in zip(steps, gcols):
-        ws[f"{c}62"] = f"={A['g']}+{k}*{config.SENS_GROWTH_STEP}"
-        ws[f"{c}62"].number_format, ws[f"{c}62"].font = PCT, BOLD
+        ws[f"{c}67"] = f"={A['g']}+{k}*{config.SENS_GROWTH_STEP}"
+        ws[f"{c}67"].number_format, ws[f"{c}67"].font = PCT, BOLD
     for j, k in enumerate(steps):
-        row = 63 + j
+        row = 68 + j
         ws[f"B{row}"] = f"={wacc}+{k}*{config.SENS_WACC_STEP}"
         ws[f"B{row}"].number_format, ws[f"B{row}"].font = PCT, BOLD
         for c in gcols:
-            w_, g_ = f"$B{row}", f"{c}$62"
+            w_, g_ = f"$B{row}", f"{c}$67"
             ws[f"{c}{row}"] = (
-                f'=IF({w_}<={g_},"n/a",(SUMPRODUCT(${fc}$42:${lc}$42/(1+{w_})^${fc}$39:${lc}$39)'
-                f"+${lc}$42*(1+{g_})/({w_}-{g_})/(1+{w_})^{n}"
+                f'=IF({w_}<={g_},"n/a",(SUMPRODUCT(${fc}$46:${lc}$46/(1+{w_})^${fc}$42:${lc}$42)'
+                f"+${lc}$46*(1+{g_})/({w_}-{g_})/(1+{w_})^{n}"
                 f"-{A['debt']}+{A['cash']}-{A['minority']})/{A['shares']})")
             ws[f"{c}{row}"].number_format = PRICE
-    ws["E65"].fill = KEY_FILL      # centre = base case
+    ws["E70"].fill = KEY_FILL      # centre = base case
 
     # ---------------- Source column ----------------
     # Where every input came from: SEC filing (and the exact XBRL label), or
@@ -264,7 +288,9 @@ def write_dcf_workbook(i, r) -> str:
         "",
         "Known limits of this mechanical DCF:",
         "  - Revenue is projected from history, not built up by segment or from guidance.",
-        "  - FCF margin is held flat at the historical average for all five years.",
+        f"  - FCF margin moves from the last {config.RECENT_MARGIN_YEARS} years' level "
+        f"{config.MARGIN_REVERSION:.0%} of the way back to the all-year average; it is not "
+        "built up from costs.",
         "  - Cash flows are discounted at year-end (no mid-year convention), which "
         "slightly understates value.",
         "  - Leases, pensions and stock-based compensation are not adjusted for.",

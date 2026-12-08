@@ -1,5 +1,5 @@
 """
-dcf.py: a 5-year unlevered discounted cash flow (DCF) valuation for one stock.
+dcf.py: a 10-year unlevered discounted cash flow (DCF) valuation for one stock.
 
 Run from the G:\\SCREENER folder:
     .\\.venv\\Scripts\\python.exe dcf.py MPC
@@ -14,11 +14,14 @@ dollar now. The steps:
                  + after-tax interest. "Unlevered" means the cash available to
                  ALL investors (lenders and shareholders) before debt payments.
   3. Project     revenue growth fades from its 3-year average to the terminal
-                 rate; FCF = revenue x the 4-year average FCF margin
+                 rate over 10 years; FCF margin moves from its last-2-year
+                 level halfway back to the all-history average
   4. Discount    at the WACC: the blended return lenders and shareholders demand
   5. Terminal    value of all cash flows after year 5 (Gordon growth formula)
   6. Bridge      enterprise value - debt + cash - minority interest
                  = equity value; divided by shares = value per share
+  7. Reverse     the starting growth rate today's price implies, holding
+                 everything else fixed: what the market is betting on
 
 Python computes every number here AND writes an Excel model with live formulas
 (dcf_excel.py). The two must agree; the test run checks that they do.
@@ -381,13 +384,28 @@ def start_growth(i: Inputs) -> float:
 
 
 def fcf_margin(i: Inputs) -> float:
-    """Total FCF / total revenue across all years.
+    """Long-run margin: total FCF / total revenue across all years.
 
     Averaging over the whole history matters most for cyclical companies: a
     refiner or chipmaker at peak margins would otherwise be valued as if the
     peak lasted forever.
     """
     return sum(unlevered_fcf(i)) / sum(i.revenue)
+
+
+def recent_margin(i: Inputs) -> float:
+    """FCF / revenue over the last RECENT_MARGIN_YEARS years: where it is now."""
+    k = config.RECENT_MARGIN_YEARS
+    return sum(unlevered_fcf(i)[-k:]) / sum(i.revenue[-k:])
+
+
+def terminal_margin(i: Inputs) -> float:
+    """The margin reached in the final year, and carried forever after.
+
+    Recent margin moved MARGIN_REVERSION of the way back to the long-run one.
+    """
+    m0, m_long = recent_margin(i), fcf_margin(i)
+    return m0 + (m_long - m0) * config.MARGIN_REVERSION
 
 
 def adjusted_beta(i: Inputs) -> float:
@@ -411,16 +429,44 @@ def wacc_parts(i: Inputs) -> dict:
             "market_cap": mcap, "weight_equity": w_e, "wacc": wacc}
 
 
-def project(i: Inputs, g_terminal: float) -> pd.DataFrame:
+def project(i: Inputs, g_terminal: float, g0: float | None = None) -> pd.DataFrame:
     """Years 1-N: growth fades in a straight line from the start rate to the
-    terminal rate, so year 1 = recent growth and year N = long-run growth."""
-    g0, n, margin = start_growth(i), config.DCF_YEARS, fcf_margin(i)
+    terminal rate, so year 1 = recent growth and year N = long-run growth.
+    The FCF margin moves the same way, from the recent margin to the terminal
+    margin. g0 overrides the starting growth (the reverse DCF uses this)."""
+    n = config.DCF_YEARS
+    g0 = start_growth(i) if g0 is None else g0
+    m0, m_end = recent_margin(i), terminal_margin(i)
     rows, rev = [], i.revenue[-1]
     for year in range(1, n + 1):
-        g = g0 + (g_terminal - g0) * (year - 1) / (n - 1)
+        step = (year - 1) / (n - 1)
+        g = g0 + (g_terminal - g0) * step
+        margin = m0 + (m_end - m0) * step
         rev = rev * (1 + g)
-        rows.append({"year": year, "growth": g, "revenue": rev, "fcf": rev * margin})
+        rows.append({"year": year, "growth": g, "revenue": rev,
+                     "margin": margin, "fcf": rev * margin})
     return pd.DataFrame(rows)
+
+
+IMPLIED_GROWTH_RANGE = (-0.30, 0.60)   # search range for the reverse DCF
+
+
+def implied_growth(i: Inputs, wacc: float, g: float) -> float | None:
+    """Reverse DCF: the starting revenue growth that makes value = price.
+
+    Everything else (margins, WACC, terminal growth, the fade) is held fixed.
+    Value rises with growth, so a simple halving search finds it. None if even
+    -30% or +60% a year can't reach the price: the gap is then about margins
+    or the balance sheet, not growth, and a number would mislead.
+    """
+    lo, hi = IMPLIED_GROWTH_RANGE
+    f = lambda g0: value_per_share(i, project(i, g, g0), wacc, g) - i.price
+    if np.isnan(f(lo)) or f(lo) > 0 or f(hi) < 0:
+        return None
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if f(mid) < 0 else (lo, mid)
+    return (lo + hi) / 2
 
 
 def value_per_share(i: Inputs, proj: pd.DataFrame, wacc: float, g: float) -> float:
@@ -441,15 +487,16 @@ def value_per_share(i: Inputs, proj: pd.DataFrame, wacc: float, g: float) -> flo
 
 def run_dcf(i: Inputs) -> dict:
     g = config.TERMINAL_GROWTH
-    margin = fcf_margin(i)
+    margin, m_end = fcf_margin(i), terminal_margin(i)
 
     # Guardrail 3: a company that burns cash on average can't be valued by
     # discounting its cash flows; the answer would be negative and meaningless.
-    if margin <= 0:
+    if margin <= 0 or m_end <= 0:
         raise DCFRefused(
-            f"{i.ticker}'s average free cash flow over {len(i.years)} years is "
-            f"negative (margin {margin:.1%}). A DCF would just say 'worth less "
-            "than nothing'. Value it on revenue or a turnaround case instead.")
+            f"{i.ticker}'s free cash flow is negative on average or heading there "
+            f"(all-year margin {margin:.1%}, terminal margin {m_end:.1%}). A DCF "
+            "would just say 'worth less than nothing'. Value it on revenue or a "
+            "turnaround case instead.")
 
     w = wacc_parts(i)
     warnings = list(i.notes)
@@ -470,7 +517,7 @@ def run_dcf(i: Inputs) -> dict:
 
     if pv_tv / ev > 0.85:
         warnings.append(f"Terminal value is {pv_tv / ev:.0%} of enterprise value: "
-                        "the answer rests mostly on what happens after year 5.")
+                        f"the answer rests mostly on what happens after year {n}.")
 
     waccs = [w["wacc"] + k * config.SENS_WACC_STEP for k in (-2, -1, 0, 1, 2)]
     gs = [g + k * config.SENS_GROWTH_STEP for k in (-2, -1, 0, 1, 2)]
@@ -481,6 +528,8 @@ def run_dcf(i: Inputs) -> dict:
             "pv_tv": pv_tv, "ev": ev, "equity": equity, "per_share": per_share,
             "upside": per_share / i.price - 1, "tv_share": pv_tv / ev,
             "start_growth": start_growth(i), "fcf_margin": margin,
+            "recent_margin": recent_margin(i), "terminal_margin": m_end,
+            "implied_growth": implied_growth(i, w["wacc"], g),
             "hist_fcf": unlevered_fcf(i), "sensitivity": sens, "warnings": warnings}
 
 
@@ -496,12 +545,15 @@ def print_summary(i: Inputs, r: dict):
           f"${i.revenue[0]:,.0f} -> ${i.revenue[-1]:,.0f}; "
           f"unlevered FCF {', '.join(f'${f:,.0f}' for f in r['hist_fcf'])}")
     print(f"  Starting growth {r['start_growth']:+.1%} (3-yr average, capped) fading "
-          f"to {config.TERMINAL_GROWTH:.1%}; FCF margin {r['fcf_margin']:.1%} (all-year average)")
+          f"to {config.TERMINAL_GROWTH:.1%} over {config.DCF_YEARS} years")
+    print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
+          f"moving to {r['terminal_margin']:.1%} ({config.MARGIN_REVERSION:.0%} of the way "
+          f"back to the {r['fcf_margin']:.1%} all-year average)")
     print(f"WACC {w['wacc']:.2%} = {w['weight_equity']:.0%} equity at "
           f"{w['cost_equity']:.2%} + {1 - w['weight_equity']:.0%} debt at "
           f"{w['after_tax_debt']:.2%} after tax")
     print(f"  Cost of equity = {i.rf:.2%} Treasury + {adjusted_beta(i):.2f} adjusted beta "
-          f"(raw {i.beta:.2f}) x {config.EQUITY_RISK_PREMIUM:.0%} premium")
+          f"(raw {i.beta:.2f}) x {config.EQUITY_RISK_PREMIUM:.1%} premium")
     print(f"\nEnterprise value   ${r['ev']:>12,.0f}   (terminal value = {r['tv_share']:.0%} of it)")
     print(f"- Debt             ${i.debt_m:>12,.0f}")
     print(f"+ Cash             ${i.cash_m:>12,.0f}")
@@ -509,6 +561,10 @@ def print_summary(i: Inputs, r: dict):
     print(f"= Equity value     ${r['equity']:>12,.0f}")
     print(f"\nValue per share  ${r['per_share']:,.2f}   vs price ${i.price:,.2f}   "
           f"-> {r['upside']:+.0%}")
+    ig = r["implied_growth"]
+    print("Reverse DCF: today's price implies starting growth of "
+          + (f"{ig:+.1%} a year (model uses {r['start_growth']:+.1%})" if ig is not None
+             else "outside -30% to +60%: the gap is margins or the balance sheet, not growth"))
 
     s = r["sensitivity"]
     print("\nSensitivity: value per share (rows = WACC, columns = terminal growth)")

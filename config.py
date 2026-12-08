@@ -96,12 +96,25 @@ TOP_N_PRINT = 25
 # DCF (Phase 5)
 # ---------------------------------------------------------------------------
 DCF_DIR = ROOT / "dcf"
-DCF_YEARS = 5                 # projection horizon
+# Projection horizon. 10 years, not 5: growth fades to the terminal rate over
+# the whole period, so a company growing 15% today isn't forced down to GDP
+# growth within five years. Banks use 10 years for growing companies.
+DCF_YEARS = 10
 # Extra return investors demand for owning stocks instead of Treasuries.
-# 5% sits in the middle of the commonly used 4-6% range (Damodaran's
-# implied premium has mostly been 4-5.5% over the last decade).
-EQUITY_RISK_PREMIUM = 0.05
-# Long-run growth after year 5. Kept at or below long-run nominal GDP
+# Damodaran's implied premium for the S&P 500 (the return built into today's
+# prices, not a historical average): 4.23% on 1 Jan 2026, 4.42% on 1 Jul 2026
+# (pages.stern.nyu.edu/~adamodar, "Historical Implied Equity Risk Premiums").
+# Re-check it once a year; it moves with the market.
+EQUITY_RISK_PREMIUM = 0.044
+# FCF margin starts at the last 2 years' level and moves this share of the way
+# back to the all-history average by the final projection year (the terminal
+# year carries that margin forever). 0 = recent margin forever; 1 = full
+# reversion, the old rule. 0.5 splits the difference: a cyclical peak (a
+# refiner, a memory-chip maker) is still pulled halfway down, and a company
+# whose margin has really improved keeps half the improvement.
+RECENT_MARGIN_YEARS = 2
+MARGIN_REVERSION = 0.5
+# Long-run growth after the projection. Kept at or below long-run nominal GDP
 # growth (~4%): no company can outgrow the whole economy forever.
 TERMINAL_GROWTH = 0.025
 # Starting revenue growth is the 3-year average, but capped. A 378% year
