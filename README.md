@@ -177,6 +177,30 @@ It warns when WACC is within 1% of terminal growth, when debt is over half the c
 
 The SEC data is cached in `data/cache/sec/` for 7 days.
 
+### Checked by hand against the filings (December 2026)
+
+To make sure `sec.py` reads the right lines, I took three companies from different industries and compared every figure the DCF uses against the filing documents themselves, as published on EDGAR. The full-year items come from the latest 10-K. Debt, cash and minority interest come from the latest 10-Q balance sheet, and shares from the 10-Q cover page. All figures are in $ millions except shares.
+
+| Item | Motorola Solutions (MSI) | AbbVie (ABBV) | Home Depot (HD) |
+|---|---|---|---|
+| Filing used | 10-K FY2025, 10-Q Oct 3 2026 | 10-K FY2025, 10-Q Sep 30 2026 | 10-K FY ended Feb 1 2026, 10-Q Nov 1 2026 |
+| Revenue | 11,682 ✓ | 61,160 ✓ | 164,683 ✓ |
+| Operating cash flow | 2,837 ✓ | 19,030 ✓ | 16,325 ✓ |
+| Capital spending | 265 ✓ | 1,214 ✓ | 3,679 ✓ |
+| Interest expense (gross) | 360 ✓ ¹ | 2,893 ✓ | 2,412 ✓ |
+| Income tax | 652 ✓ | 2,364 ✓ | 4,446 ✓ |
+| Pretax income | 2,812 ✓ | 6,597 ✓ | 18,602 ✓ |
+| Stock-based pay | 293 ✓ | 955 ✓ | 522 ✓ |
+| Debt | 10,111 ✓ (9,361 long-term + 750 short-term) | 80,903 ✓ (72,230 + 8,673 current + 0 short-term) | 52,483 ✓ (42,929 + 3,945 current + 5,609 short-term) |
+| Cash | 774 ✓ | 10,774 ✓ ² | 1,968 ✓ |
+| Minority interest | 17 ✓ | 45 ✓ | 0 ✓ (none reported) |
+| Shares outstanding (millions) | 165.33 ✓ | 1,767.62 ✓ | 997.85 ✓ |
+
+**Result: 33 of 33 figures match the filings exactly.**
+
+1. Motorola's income statement shows interest expense *net* of interest income ($302M). The model deliberately uses the gross figure ($360M, from the notes), because the cost of debt is what lenders charge, not what is left after the interest the company earns on its cash.
+2. AbbVie's 10-Q also shows $791M of "short-term investments", but that line is in the note on an acquisition (assets of a company it bought), not on AbbVie's own balance sheet, so leaving it out of cash is correct.
+
 **Companies outside the S&P 500:** the SEC ID number (CIK) comes from the saved S&P 500, 400 and 600 lists (all 600 small caps and about a third of the 400 mid caps carry one on Wikipedia). For anything else, the SEC's own lookup file is only served to requests that identify a person with an email, so without it those companies run on Yahoo figures alone (the model says so in its notes). To enable it, run this once in PowerShell with your own name and email, then open a new PowerShell window:
 
 ```powershell
