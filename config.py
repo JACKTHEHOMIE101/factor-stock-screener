@@ -214,6 +214,9 @@ BENCHMARK = "SPY"                # S&P 500 fund: what "beating the market" means
 # A call younger than this is shown but not scored: over a few weeks, prices
 # move on news, and a hit rate built on that would be noise.
 TRACKER_MIN_DAYS = 90
+# Only snapshots at least this far apart count toward the screener's average
+# (the daily run logs one every market day; consecutive top-25s overlap).
+SNAPSHOT_SPACING_DAYS = 30
 # Averages need enough calls behind them; below this the scorecard says so.
 TRACKER_MIN_CALLS = 10
 # Projection horizon. 10 years, not 5: growth fades to the terminal rate over

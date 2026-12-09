@@ -27,3 +27,6 @@ dcf/
 # Tracker outputs rebuilt by tracker.py (the two CSV logs ARE tracked)
 tracker/*.xlsx
 tracker/charts/
+
+# Daily automatic run log
+data/daily_log.txt

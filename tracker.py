@@ -76,10 +76,15 @@ def log_dcf(i, r):
 
 
 def log_screener(ranked: pd.DataFrame, prices: pd.Series):
-    """Record the screener's top picks with today's prices."""
+    """Record the screener's top picks with their latest closing prices.
+
+    Dated by the market day those prices are from (prices.name), not the
+    clock: a run the morning after would otherwise stamp yesterday's closes
+    with today's date, and the tracker would measure from the wrong day."""
     top = ranked.nsmallest(config.SNAPSHOT_TOP_N, "rank")
+    day = pd.Timestamp(prices.name).date() if prices.name is not None else date.today()
     rows = pd.DataFrame({
-        "date": date.today().isoformat(), "universe": config.UNIVERSE,
+        "date": day.isoformat(), "universe": config.UNIVERSE,
         "rank": top["rank"].astype(int), "ticker": top.index, "name": top["name"],
         "sector": top["sector"], "composite": top["Composite"].round(3),
         "price": [round(float(prices.get(t, np.nan)), 2) for t in top.index],
@@ -158,7 +163,26 @@ def score_screener(log: pd.DataFrame, adj) -> pd.DataFrame:
                      "picks_return": picks, "spy_return": spy, "excess": picks - spy,
                      "verdict": "Too early" if days < config.TRACKER_MIN_DAYS else
                                 ("Beat SPY" if picks > spy else "Lagged SPY")})
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+    if len(out):
+        out = out.sort_values(["universe", "date"]).reset_index(drop=True)
+        out["counted"] = _spaced(out)
+    return out
+
+
+def _spaced(scr: pd.DataFrame) -> list:
+    """Which snapshots count toward the scorecard average: per universe, the
+    first one, then each one at least SNAPSHOT_SPACING_DAYS after the last
+    counted. Daily top-25s barely change, so ten in a row are one bet counted
+    ten times; spacing them a month apart keeps the average honest."""
+    keep, last = [], {}
+    for d, uni in zip(scr["date"], scr["universe"]):
+        d = pd.Timestamp(d)
+        ok = uni not in last or (d - last[uni]).days >= config.SNAPSHOT_SPACING_DAYS
+        if ok:
+            last[uni] = d
+        keep.append(ok)
+    return keep
 
 
 def scorecard(dcf: pd.DataFrame | None, scr: pd.DataFrame | None) -> list:
@@ -192,10 +216,13 @@ def scorecard(dcf: pd.DataFrame | None, scr: pd.DataFrame | None) -> list:
         avg(judged.loc[judged["call"] == "Overvalued", "excess"],
             "Overvalued calls vs SPY", "overvalued calls")
     if scr is not None and len(scr):
-        judged = scr[scr["verdict"] != "Too early"]
+        judged = scr[(scr["verdict"] != "Too early") & scr["counted"]]
         rows.append(("Screener snapshots logged", str(len(scr)),
-                     f"top {config.SNAPSHOT_TOP_N} each, first on {scr['date'].min()}"))
-        avg(judged["excess"], "Screener picks vs SPY", "snapshots")
+                     f"top {config.SNAPSHOT_TOP_N} each, first on {scr['date'].min()}; "
+                     f"{int(scr['counted'].sum())} at least {config.SNAPSHOT_SPACING_DAYS} "
+                     "days apart count toward the average"))
+        avg(judged["excess"], "Screener picks vs SPY",
+            f"snapshots {config.SNAPSHOT_SPACING_DAYS}+ days apart")
     return rows
 
 

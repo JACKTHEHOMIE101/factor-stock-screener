@@ -295,12 +295,17 @@ if tr is not None:
     if tscr is not None and len(tscr):
         st.markdown(f"**Screener top {config.SNAPSHOT_TOP_N} picks**, equal amounts in each")
         st.dataframe(tscr.sort_values("date", ascending=False)[
-            ["date", "universe", "picks", "picks_return", "spy_return", "excess", "verdict"]],
+            ["date", "universe", "picks", "picks_return", "spy_return", "excess", "verdict",
+             "counted"]],
             hide_index=True, width="stretch", column_config={
                 "date": "Snapshot", "universe": "Universe", "picks": "Stocks",
                 "picks_return": st.column_config.NumberColumn("Picks return", format="percent"),
                 "spy_return": st.column_config.NumberColumn("S&P 500 return", format="percent"),
                 "excess": st.column_config.NumberColumn("Beat S&P by", format="percent"),
-                "verdict": "Verdict"})
+                "verdict": "Verdict",
+                "counted": st.column_config.CheckboxColumn(
+                    "Counts in average",
+                    help=f"Only snapshots {config.SNAPSHOT_SPACING_DAYS}+ days apart count: "
+                         "daily top-25s overlap, so counting each would count one bet many times")})
 elif tr is None and not (config.DCF_LOG.exists() or config.SCREENER_LOG.exists()):
     st.info("Nothing logged yet. Run dcf.py or main.py; each run is logged automatically.")

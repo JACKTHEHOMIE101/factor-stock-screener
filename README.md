@@ -295,6 +295,7 @@ A backtest isn't possible with free data (see the top of this page), so the mode
 
 - **Every DCF run** adds a row to `tracker/dcf_predictions.csv`: date, price, bear/base/bull value, upside, WACC, the growth the price implies, screener rank, data source and SEC check.
 - **Every screener run** adds its top 25 (`SNAPSHOT_TOP_N`) with prices to `tracker/screener_snapshots.csv`.
+- A snapshot is dated by the market day its closing prices are from, not the clock, so a run the next morning still measures from the right close.
 - A re-run on the same day replaces that day's rows; earlier rows are never edited. Both logs are committed to git, so the commit history shows when each call was made.
 
 To see how the calls have done:
@@ -305,9 +306,31 @@ To see how the calls have done:
 
 It prints a scorecard and builds `tracker/prediction_tracker.xlsx`: the scorecard, every DCF call with its return since, every screener snapshot against the S&P 500, and a chart per stock of its price against its bear/base/bull values.
 
+**Daily snapshots, monthly average.** With the automatic run (below) there is a snapshot every market day, but consecutive top-25s are mostly the same stocks: ten in a row are one bet counted ten times. So only snapshots at least 30 days apart (`SNAPSHOT_SPACING_DAYS`) count toward the scorecard's average. Every snapshot is still shown, with a "Counts in average" column.
+
 **How a call is judged.** Returns include dividends and are compared with SPY (an S&P 500 fund) over exactly the same days. A DCF call is *right* if a stock called undervalued beat SPY, or a stock called overvalued lagged it. Calls younger than 90 days (`TRACKER_MIN_DAYS`) are shown but not judged, and hit rates and averages stay blank until 10 calls (`TRACKER_MIN_CALLS`) stand behind them: a hit rate built on three calls over three weeks would be noise. Stock splits since a call are detected and the DCF values rescaled.
 
 **Expect it to take a while.** Prices can take years to move toward a DCF value. After a year and 30+ calls the scorecard starts to mean something; before that, treat it as a diary.
+
+## Running it automatically (`daily.py`)
+
+A Windows Task Scheduler task, "Factor screener daily", runs `daily.py` every weekday at 3:45 pm Central, 45 minutes after the US market closes at 4:00 pm Eastern. It runs the 1,500-stock screener (logging that day's top 25) and then the tracker, and writes everything to `data/daily_log.txt`.
+
+- **It decides whether there's anything to do.** While the market is open it skips. If the latest market day is already logged (a holiday, or a second run) it skips. If the PC was off or asleep at 3:45, it runs when it's next on.
+- **Your PC must be on and you logged in.** The run takes a few minutes most days, longer once a week when company data refreshes (`FUNDAMENTALS_MAX_AGE_DAYS`).
+- **It never commits or pushes.** The snapshot log grows on your computer; commit it when you choose.
+- **Run it by hand:** double-click `run_daily.bat`, or `.\.venv\Scripts\python.exe daily.py` (`--force` re-runs a day already logged).
+
+Create the task (once, from PowerShell):
+
+```powershell
+$a = New-ScheduledTaskAction -Execute "G:\SCREENER\.venv\Scripts\pythonw.exe" -Argument "daily.py" -WorkingDirectory "G:\SCREENER"
+$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At "3:45PM"
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 3)
+Register-ScheduledTask -TaskName "Factor screener daily" -Action $a -Trigger $t -Settings $s
+```
+
+Remove it: `Unregister-ScheduledTask -TaskName "Factor screener daily"`.
 
 ## Known limitations
 
@@ -337,6 +360,7 @@ It prints a scorecard and builds `tracker/prediction_tracker.xlsx`: the scorecar
 | `dcf.py` | DCF: pulls statements, runs the model, applies guardrails |
 | `sec.py` | Reads official reported financials from SEC EDGAR for the DCF |
 | `sec_check.py` | Compares the top 100's Yahoo metrics with their latest SEC filings and flags disagreements |
+| `daily.py` | The weekday automatic run: screener + tracker after the close, logged to `data/daily_log.txt` (`run_daily.bat` runs it by hand) |
 | `tracker.py` | Logs every DCF and screener call, then scores them against what prices did |
 | `tracker/` | The two prediction logs (committed) and the generated tracker workbook |
 | `dcf_excel.py` | Writes the formula-driven Excel model (DCF, comps, football field) |
