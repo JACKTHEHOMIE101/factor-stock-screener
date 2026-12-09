@@ -172,19 +172,22 @@ def check_one(ticker: str, row: pd.Series, price: float) -> dict:
 
     flags, ok, one_time, notes = [], [], [], []
 
-    # P/E
+    # P/E. Compared on Yahoo's as-reported P/E, because the filing's EPS
+    # includes one-time items too; the score may use a P/E without them.
+    pe_y = row.get("pe_reported", row["pe"])
+    pe_y = pe_y if pd.notna(pe_y) and pe_y > 0 else float("nan")
     eps_12m = _last4(eps_q)
     if eps_12m is not None and eps_q:
-        eps_12m /= _split_factor(ticker, list(eps_q)[-1]) if pd.notna(row["pe"]) else 1.0
-        if pd.notna(row["pe"]):
+        eps_12m /= _split_factor(ticker, list(eps_q)[-1]) if pd.notna(pe_y) else 1.0
+        if pd.notna(pe_y):
             if eps_12m <= 0:
-                flags.append(f"P/E: Yahoo {row['pe']:.1f}x, but SEC filings show a loss "
+                flags.append(f"P/E: Yahoo {pe_y:.1f}x, but SEC filings show a loss "
                              f"over the last 4 quarters (EPS {eps_12m:.2f})")
             else:
                 pe_sec = price / eps_12m
-                gap = abs(row["pe"] / pe_sec - 1)
+                gap = abs(pe_y / pe_sec - 1)
                 (flags if gap > config.SEC_PE_TOLERANCE else ok).append(
-                    f"P/E: Yahoo {row['pe']:.1f}x vs SEC {pe_sec:.1f}x")
+                    f"P/E: Yahoo {pe_y:.1f}x vs SEC {pe_sec:.1f}x")
 
     # Operating margin
     # Only quarters with BOTH figures, so the two sums cover the same months.
@@ -229,14 +232,16 @@ def check_one(ticker: str, row: pd.Series, price: float) -> dict:
                 flags.append(f"Operating margin: Yahoo {row['op_margin']:.0%}, SEC "
                              f"{m12:.0%} over 12 months and {mq:.0%} in the latest quarter")
 
-    # Growth
+    # Growth (earnings: Yahoo's as-reported figure, like the filing's EPS)
+    eps_col = "eps_growth_reported" if "eps_growth_reported" in row else "eps_growth"
     for col, q, d, label in (("rev_growth", rev_q, rev_d, "Revenue growth"),
-                             ("eps_growth", eps_q, eps_d, "Earnings growth")):
+                             (eps_col, eps_q, eps_d, "Earnings growth")):
         sec_g = _cap(_yoy(q, d))
         if pd.notna(row[col]) and sec_g is not None:
-            gap = abs(row[col] - sec_g)
+            y = _cap(row[col])
+            gap = abs(y - sec_g)
             (flags if gap > config.SEC_GROWTH_TOLERANCE else ok).append(
-                f"{label}: Yahoo {row[col]:+.0%} vs SEC {sec_g:+.0%}")
+                f"{label}: Yahoo {y:+.0%} vs SEC {sec_g:+.0%}")
 
     if not flags and not ok and not one_time:
         return {"sec_check": "Not checked",

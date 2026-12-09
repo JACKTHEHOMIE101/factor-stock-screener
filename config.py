@@ -87,6 +87,13 @@ PRICE_HISTORY_PERIOD = "13mo"
 # Yahoo bug (Berkshire's book value per share is reported for the A shares
 # while the price is for the B shares, giving P/B = 0.001).
 MIN_PLAUSIBLE_PB = 0.1
+
+# One-time items are taken out of P/E, ROE and earnings growth by scaling
+# Yahoo's ratio with its own quarterly statement (data.clean_earnings). That
+# only works when the ratio and the statement describe the same earnings, so
+# they must agree within this much first (market cap / 4-quarter earnings vs
+# P/E; statement's quarter-on-year-ago change vs Yahoo's growth).
+PE_CONSISTENCY = 0.25
 # Growth is capped at +/-100% before scoring. Yahoo's growth figures compare
 # the latest quarter with the same quarter a year earlier, so a company coming
 # off a near-zero quarter shows absurd numbers (Air Products: +13,005% EPS

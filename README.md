@@ -60,6 +60,14 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
      - ROE, debt/equity and P/B when shareholder equity is negative
      - a P/B under 0.1 (a Yahoo data error)
    - Revenue and earnings growth are **capped at ±100%**. Yahoo compares the latest quarter with the same quarter a year earlier, so a company coming off a near-zero quarter shows numbers like +13,005% (Air Products). Past "more than doubled", the number mostly measures how bad last year was.
+   - **P/E, ROE and earnings growth leave out one-time items** (since December 9, 2026). A one-time gain such as a property sale makes P/E look cheap, ROE look high and growth look huge. LTC Properties ranked #1 on a P/E of 4.5 and an ROE of 37%; with a $324M property-sale gain taken out they are about 22 and 7%. Yahoo's quarterly income statement gives earnings both as reported and without one-time items ("normalized income": gains and charges on sales, settlements, impairments, and discontinued operations). So:
+     - **P/E** = Yahoo's P/E × (reported earnings ÷ earnings without one-time items), over the last 4 quarters. Scaling Yahoo's own ratio keeps its share count and currency handling. If the profit disappears without the one-time items, P/E is blanked as unprofitable.
+     - **ROE** is scaled by the same ratio, since it is the same trailing earnings divided by equity.
+     - **Earnings growth** = Yahoo's per-share growth (latest quarter vs a year earlier), with each of the two quarters' earnings adjusted the same way. Per share on purpose: a first version used total earnings, and companies that bought another company with new shares (Pinnacle Financial, SM Energy) looked like they had doubled.
+     - **Consistency check first** (`PE_CONSISTENCY`, 25%). Scaling only works if Yahoo's ratio rests on the same earnings as its statement, and sometimes it doesn't. Middleby's P/E is 28.5, but market cap ÷ its statement's earnings is several times that; scaled anyway, it would have become 4.3. So P/E and ROE are adjusted only when market cap ÷ statement earnings is within 25% of Yahoo's P/E, and growth only when Yahoo's figure is within 25% of what the statement's two quarters give. When growth fails the check, it is **blanked** rather than kept (Etsy: Yahoo says +2,254%, its statement about 11x, without one-time items about +7%).
+     - Where Yahoo has no statement, the 4 quarters aren't all there, or a quarter was a loss, the stock keeps Yahoo's own figure. Columns `pe_basis`, `roe_basis` and `growth_basis` in the metrics file say which was used, and `pe_reported`, `roe_reported` and `eps_growth_reported` keep Yahoo's originals. The dashboard says so on the stock's detail page. The SEC cross-check compares the originals, because the filings include one-time items too.
+     - On the December 9 run: P/E adjusted for 749 stocks, ROE for 729, growth for 730; growth blanked for 40.
+     - What counts as "one-time" is Yahoo's judgement, not checked against the filings for every stock.
    - Every blanked or capped value is logged in `data/cache/cleaning_log_<universe>.csv`.
 5. **Banks, lenders and insurers** skip EV/EBITDA and debt/equity, because a bank's "debt" is customer deposits. They use price-to-book instead.
    - They are picked by exact GICS sub-industry (lists in `config.py`): banks, brokers, consumer and mortgage lenders, insurers.
@@ -111,14 +119,14 @@ The fourth quarter is not filed on its own, so it is worked out as the full year
 | Dorian LPG (LPG) | $64M gain on selling ships (plus $28M the quarter before) | 72% | 59% | 59% |
 | Yum Brands (YUM) | $1.68B gain on selling Pizza Hut businesses | 49% | 30% | 32% |
 
-Yahoo's margin is then the better guide to the ongoing business, but the item is real money, and a one-time gain also flatters P/E on both Yahoo and the SEC (which this check can't see, because they agree).
+Yahoo's margin is then the better guide to the ongoing business, but the item is real money. A one-time gain also flatters P/E on both Yahoo and the SEC, which this check can't see because they agree; the scores now take one-time items out of P/E, ROE and earnings growth (see Cleaning above).
 
 **REITs skip the margin comparison.** Many real estate trusts file NOI (rent minus property costs, before depreciation, interest and overhead) under the operating-income label. LTC Properties' 54% "operating margin" in its filing is NOI; Yahoo's 26% is a real operating margin. Comparing the two flagged LTC for the wrong reason.
 
-On the 1,500-stock run (December 9, 2026), the top 100 came out: **90 agree, 3 agree apart from a one-time item, 6 flagged, 1 not checked.** The flags that remain are real differences:
+On the 1,500-stock run (December 9, 2026, after the one-time-items change below reshuffled the top 100), the top 100 came out: **92 agree, 2 agree apart from a one-time item (Liquidia, Dorian LPG), 5 flagged, 1 not checked.** The flags that remain are real differences:
 - **Sezzle:** Yahoo's 60% margin appears to leave out its provision for credit losses (about $38M a quarter). For a lender those losses are a core cost, so the filing's 42% is the better number.
 - **Marriott:** its filed revenue includes costs hotel owners pay back (about $5B a quarter). Yahoo leaves them out, giving 59% against 16%. Neither is wrong, but Yahoo's makes it look like a far higher-margin business than other consumer companies.
-- **Griffon, HPE, Etsy, Hecla:** Yahoo's P/E is far from the SEC figure.
+- **Griffon, HPE, Hecla:** Yahoo's P/E is far from the SEC figure.
 
 A stock can't be checked when it has no SEC ID on file (most S&P 400 names, unless `SEC_USER_AGENT` is set: see below) or when its filings don't report the figures in a comparable form (Cinemark on the December 9 run). With `SEC_USER_AGENT` unset, the same run left 16 of the top 100 unchecked.
 
@@ -290,8 +298,10 @@ It prints a scorecard and builds `tracker/prediction_tracker.xlsx`: the scorecar
 - **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings for the DCF and for the top 100 ranked stocks (see SEC cross-check), but not for every stock.
 - **Growth is one quarter against the same quarter last year.** The ±100% cap stops the absurd cases, but a bounce-back quarter still scores well.
 - **Cyclical peaks rank high.** Memory-chip makers (Sandisk, Micron) sit near the top at peak earnings: cheap on today's profits, which may not last. A value trap the screener can't see.
-- **REITs are judged on ordinary earnings.** Real estate trusts are normally valued on funds from operations (FFO), because depreciation and one-off property sales distort their earnings. In the 1,500-stock run, a small healthcare REIT (LTC Properties) ranks #1 on a P/E of 4.5 and 69% revenue growth. Its September 2026 10-Q shows why: a $324M gain on selling properties in one quarter, which Yahoo and the SEC both count in earnings. Treat high-ranked REITs with suspicion.
-- **One-time gains flatter P/E, and nothing catches it yet.** When Yahoo and the filing both include a gain (LTC above, Dorian LPG, Yum), the P/E looks cheap and the SEC check agrees. The margin check now spots these items, but the Value score still uses the inflated earnings.
+- **REITs are judged on ordinary earnings.** Real estate trusts are normally valued on funds from operations (FFO), because depreciation and one-off property sales distort their earnings. A small healthcare REIT (LTC Properties) ranked #1 on a P/E of 4.5 from a $324M property-sale gain. Taking one-time items out (see Cleaning) moved it to #9, but it still ranks high on 69% revenue growth and momentum. Treat high-ranked REITs with suspicion.
+- **One-time items are Yahoo's judgement.** P/E, ROE and earnings growth leave them out using Yahoo's "normalized income", which isn't checked against the filings for every stock. Where Yahoo's ratios and its own statement disagree, the stock keeps Yahoo's P/E and ROE (still including any one-time item), and its earnings growth is blanked.
+- **A blanked growth figure can lift a stock.** Missing metrics are left out of the average, so a stock whose untrustworthy growth figure was negative rises when it's blanked. On December 9, SM Energy (-71%) and Coeur Mining (-74%) each rose about 170 places this way. Both had big stock-for-stock mergers, so per-share and total earnings tell different stories, and the honest answer is "unknown".
+- **Tracker snapshots before December 9, 2026 used as-reported P/E, ROE and growth**, so picks from before and after that date were ranked on different rules. Across the 1,500-stock list the change moved the median stock 19 places; 89 of the top 100 stayed in the top 100.
 - **Small caps dominate the top of the combined list** (24 of the top 50 in `sp1500`). Their numbers swing more, so they reach the extremes more often; that is partly real opportunity and partly noise.
 - **The DCF is mechanical.** Revenue is projected from history, not from guidance or segments, and most stocks read as overvalued at standard discount rates (see Calibration above).
 

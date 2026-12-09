@@ -9,6 +9,7 @@ Three steps:
 """
 
 import json
+import os
 import time
 from datetime import datetime, timedelta
 
@@ -153,6 +154,36 @@ def _fetch_one(ticker: str) -> dict:
     raise RuntimeError(f"{ticker}: failed after {config.MAX_RETRIES} tries ({last_err})")
 
 
+def _fetch_quarters(ticker: str) -> dict:
+    """The last several quarters of net income, as reported and without
+    one-time items ("Normalized Income" in Yahoo's income statement).
+
+    Used to take one-time gains and charges (an asset sale, a settlement) out
+    of P/E and earnings growth. Returns lists aligned to q_dates, newest
+    first, with None where Yahoo has no figure. Never raises: a stock without
+    a statement simply falls back to Yahoo's own P/E and growth.
+    """
+    empty = {"q_dates": [], "q_net": [], "q_norm": []}
+    for attempt in range(1, config.MAX_RETRIES + 1):
+        try:
+            qi = yf.Ticker(ticker).quarterly_income_stmt
+            break
+        except Exception:
+            time.sleep(2 ** attempt)
+    else:
+        return empty
+    if qi is None or qi.empty or "Normalized Income" not in qi.index \
+            or "Net Income Common Stockholders" not in qi.index:
+        return empty
+
+    def vals(row):
+        return [None if pd.isna(v) else float(v) for v in qi.loc[row]]
+
+    return {"q_dates": [pd.Timestamp(c).date().isoformat() for c in qi.columns],
+            "q_net": vals("Net Income Common Stockholders"),
+            "q_norm": vals("Normalized Income")}
+
+
 def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
     """Fundamentals for every stock, using the disk cache where it's fresh.
 
@@ -173,12 +204,31 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
     for i, t in enumerate(to_pull, 1):
         try:
             data = _fetch_one(t)
+            data.update(_fetch_quarters(t))
             data["pulled_at"] = datetime.now().isoformat(timespec="seconds")
             config.ticker_file(config.FUNDAMENTALS_CACHE, t).write_text(json.dumps(data))
         except Exception as err:
             failures[t] = str(err)
         if i % 50 == 0 or i == len(to_pull):
             print(f"  pulled {i}/{len(to_pull)} ({len(failures)} failed so far)")
+        time.sleep(config.PAUSE_SECONDS)
+
+    # Files cached before quarterly earnings were added: fetch just those and
+    # merge them in, keeping the file's age so the rest still expires on time.
+    older = [t for t in tickers if t not in to_pull
+             and "q_dates" not in json.loads(
+                 config.ticker_file(config.FUNDAMENTALS_CACHE, t).read_text())]
+    if older:
+        print(f"Quarterly earnings: {len(older)} cached stocks to top up.")
+    for i, t in enumerate(older, 1):
+        path = config.ticker_file(config.FUNDAMENTALS_CACHE, t)
+        stamp = path.stat().st_mtime
+        data = json.loads(path.read_text())
+        data.update(_fetch_quarters(t))
+        path.write_text(json.dumps(data))
+        os.utime(path, (stamp, stamp))
+        if i % 100 == 0 or i == len(older):
+            print(f"  topped up {i}/{len(older)}")
         time.sleep(config.PAUSE_SECONDS)
 
     for t in tickers:
@@ -194,6 +244,80 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
 # ---------------------------------------------------------------------------
 # 3. Clean metrics
 # ---------------------------------------------------------------------------
+def clean_earnings(pe_reported, dates, net, norm, growth_reported=None,
+                   market_cap=None) -> dict:
+    """P/E and earnings growth with one-time items taken out.
+
+    dates/net/norm are newest first: quarterly net income as reported and
+    without one-time items ("normalized"), from Yahoo's income statement.
+
+    P/E: Yahoo's own P/E scaled by (reported earnings / normalized earnings)
+    over the last 4 quarters. Scaling Yahoo's ratio rather than dividing
+    market cap by earnings keeps Yahoo's share count and currency handling.
+    Only when Yahoo's P/E is positive and the 4 quarters are all there.
+    If earnings without one-time items are zero or negative, P/E becomes -1
+    so the usual "unprofitable" rule blanks it: the profit was the one-off.
+
+    Growth: Yahoo's per-share growth (latest quarter vs a year earlier) with
+    each quarter's earnings multiplied by (normalized / reported). Only when
+    both quarters are profitable both ways; otherwise Yahoo's figure stays.
+
+    Scale: normalized / reported earnings over the same 4 quarters, for any
+    other ratio built on trailing net income (ROE is scaled by it).
+
+    Consistency checks, because Yahoo's ratios and its statement don't always
+    describe the same earnings (Middleby, Dec 2026: P/E 28.5, yet market cap /
+    statement earnings was several times that). Scaling a ratio only works if
+    it rests on the statement's numbers, so:
+      - P/E and ROE are adjusted only if market cap / reported 4-quarter
+        earnings is within 25% (PE_CONSISTENCY) of Yahoo's P/E.
+      - Growth is adjusted only if Yahoo's growth is within 25% of what the
+        statement's own two quarters give (on a 1 + growth basis). If not,
+        growth is blanked ("growth_blank"): Yahoo's figure can't be trusted
+        and there is no sound per-share figure to replace it with. Etsy's
+        +2,254% (statement: about 11x) is the example.
+
+    Returns {"pe", "pe_basis", "growth", "growth_blank", "scale"}.
+    """
+    out = {"pe": None, "pe_basis": "reported", "growth": None, "growth_blank": False,
+           "scale": None}
+    q = [(pd.Timestamp(d), n, m) for d, n, m in zip(dates or [], net or [], norm or [])
+         if n is not None and m is not None]
+    if not q:
+        return out
+
+    def close(a, b):
+        return a > 0 and b > 0 and abs(a / b - 1) <= config.PE_CONSISTENCY
+
+    last4 = q[:4]
+    span = (last4[0][0] - last4[-1][0]).days if len(last4) == 4 else None
+    if span is not None and 250 <= span <= 300:        # 4 consecutive quarters
+        ni, nn = sum(x[1] for x in last4), sum(x[2] for x in last4)
+        consistent = (pd.notna(pe_reported) and pd.notna(market_cap) and ni > 0
+                      and close(market_cap / ni, pe_reported))
+        if consistent and abs(ni - nn) > 0.01 * abs(ni):
+            out["scale"] = nn / ni
+            if pd.notna(pe_reported) and pe_reported > 0:
+                if nn <= 0:
+                    out["pe"], out["pe_basis"] = -1.0, "loss without one-time items"
+                else:
+                    out["pe"], out["pe_basis"] = pe_reported * ni / nn, "excl. one-time items"
+
+    # Growth: Yahoo's per-share growth with the one-time items taken out of
+    # both quarters. Per share, so a merger paid in new shares doesn't count
+    # as growth (total earnings would double; earnings per share needn't).
+    d0, n0, m0 = q[0]
+    ago = [x for x in q if abs((x[0] - (d0 - pd.DateOffset(years=1))).days) <= 20]
+    if ago and pd.notna(growth_reported) and n0 > 0 and ago[0][1] > 0 and m0 > 0 and ago[0][2] > 0:
+        adj_now, adj_ago = m0 / n0, ago[0][2] / ago[0][1]
+        if abs(adj_now - 1) > 0.01 or abs(adj_ago - 1) > 0.01:
+            if close(1 + growth_reported, n0 / ago[0][1]):
+                out["growth"] = (1 + growth_reported) * adj_now / adj_ago - 1
+            else:
+                out["growth_blank"] = True
+    return out
+
+
 def build_metrics(universe: pd.DataFrame, fundamentals: pd.DataFrame,
                   mom: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Combine everything into one row per stock with the 11 metrics.
@@ -215,6 +339,8 @@ def build_metrics(universe: pd.DataFrame, fundamentals: pd.DataFrame,
 
     # Raw metrics straight from Yahoo
     df["pe"] = f["trailingPE"]
+    df["pe_reported"] = pd.to_numeric(f["trailingPE"], errors="coerce")
+    df["eps_growth_reported"] = pd.to_numeric(f["earningsGrowth"], errors="coerce")
     df["ev_ebitda"] = f["enterpriseToEbitda"]
     df["fcf_yield"] = f["freeCashflow"] / f["marketCap"]
     df["pb"] = f["priceToBook"]
@@ -232,10 +358,39 @@ def build_metrics(universe: pd.DataFrame, fundamentals: pd.DataFrame,
     for col in config.METRICS:
         df[col] = pd.to_numeric(df[col], errors="coerce").replace([np.inf, -np.inf], np.nan)
 
+    # --- One-time items out of P/E, ROE and earnings growth ----------------
+    # A one-time gain (a property sale, a divestiture) makes P/E look cheap
+    # and growth look huge: LTC Properties showed a P/E of 4.5 on a $324M
+    # gain. Yahoo's statement has earnings without such items ("normalized");
+    # P/E and growth are rebuilt on those where the quarters are there.
+    # ROE is trailing net income / equity, so it carries the same items and
+    # is scaled the same way (LTC's 37% ROE was mostly the gain).
+    df["roe_reported"] = df["roe"]
+    df["pe_basis"], df["growth_basis"], df["roe_basis"] = "reported", "reported", "reported"
+    has_q = f["q_dates"].apply(lambda v: isinstance(v, list)) if "q_dates" in f else \
+        pd.Series(False, index=f.index)
+    for t in df.index[has_q.reindex(df.index, fill_value=False)]:
+        clean = clean_earnings(df.at[t, "pe"], f.at[t, "q_dates"],
+                               f.at[t, "q_net"], f.at[t, "q_norm"], df.at[t, "eps_growth"],
+                               pd.to_numeric(df.at[t, "market_cap"], errors="coerce"))
+        if clean["pe"] is not None:
+            df.at[t, "pe"], df.at[t, "pe_basis"] = clean["pe"], clean["pe_basis"]
+        if clean["growth"] is not None:
+            df.at[t, "eps_growth"], df.at[t, "growth_basis"] = clean["growth"], "excl. one-time items"
+        elif clean["growth_blank"]:
+            df.at[t, "growth_basis"] = "Yahoo's growth doesn't match its statement"
+        if clean["scale"] is not None and pd.notna(df.at[t, "roe"]):
+            df.at[t, "roe"] *= clean["scale"]
+            df.at[t, "roe_basis"] = "excl. one-time items"
+
     # --- Bad values -> missing -------------------------------------------
     # Negative P/E: the company lost money. A P/E of -20 isn't "cheaper" than
     # a P/E of 15, it's a different situation entirely, so ranking it would mislead.
+    blank(df["pe_basis"] == "loss without one-time items", "pe",
+          "unprofitable once one-time items are taken out")
     blank(df["pe"] <= 0, "pe", "negative P/E (unprofitable)")
+    blank(df["growth_basis"] == "Yahoo's growth doesn't match its statement", "eps_growth",
+          "Yahoo's earnings growth doesn't match its own quarterly statement")
     # Negative EV/EBITDA: either EBITDA is negative or the company holds more
     # cash than its market cap + debt. Either way the ratio means nothing.
     blank(df["ev_ebitda"] <= 0, "ev_ebitda", "negative EV/EBITDA")

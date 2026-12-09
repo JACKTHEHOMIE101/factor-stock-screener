@@ -214,6 +214,30 @@ else:
             "z-score": "—" if pd.isna(z) else f"{z:+.2f}",
         })
     st.dataframe(pd.DataFrame(rows_out), hide_index=True, width="stretch")
+    # Say when P/E or earnings growth were rebuilt without one-time items.
+    basis = []
+    if stock.get("pe_basis") == "excl. one-time items":
+        basis.append(f"P/E is {fmt('pe', stock['pe'])} on earnings without one-time "
+                     f"items; as reported it is {fmt('pe', stock.get('pe_reported'))}.")
+    elif stock.get("pe_basis") == "loss without one-time items":
+        basis.append(f"P/E is blank: the reported {fmt('pe', stock.get('pe_reported'))} "
+                     "rests on one-time items, and without them the company lost money.")
+    g_rep = stock.get("eps_growth_reported")
+    g_rep = min(max(g_rep, -config.GROWTH_CAP), config.GROWTH_CAP) if pd.notna(g_rep) else g_rep
+    if (stock.get("growth_basis") == "excl. one-time items" and pd.notna(stock["eps_growth"])
+            and (pd.isna(g_rep) or abs(stock["eps_growth"] - g_rep) > 0.05)):
+        basis.append(f"Earnings growth is {fmt('eps_growth', stock['eps_growth'])} on "
+                     "earnings without one-time items; as reported it is "
+                     f"{fmt('eps_growth', stock.get('eps_growth_reported'))}.")
+    if stock.get("growth_basis") == "Yahoo's growth doesn't match its statement":
+        basis.append(f"Earnings growth is blank: Yahoo's "
+                     f"{fmt('eps_growth', stock.get('eps_growth_reported'))} doesn't match "
+                     "its own quarterly statement, so it can't be trusted.")
+    if stock.get("roe_basis") == "excl. one-time items" and pd.notna(stock["roe"]):
+        basis.append(f"ROE is {fmt('roe', stock['roe'])} without one-time items; as "
+                     f"reported it is {fmt('roe', stock.get('roe_reported'))}.")
+    if basis:
+        st.info(" ".join(basis))
     st.caption("A blank (—) metric was missing or treated as bad data "
                "(e.g. ROE when shareholder equity is negative). The z-score uses "
                "values capped at the 5th/95th percentile, so it can differ "
