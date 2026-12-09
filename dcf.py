@@ -678,6 +678,14 @@ def main(ticker: str, peers: list | None = None):
         return None
     print_summary(inputs, result)
 
+    # Write the call to the prediction log, so tracker.py can later check it.
+    import tracker
+    try:
+        tracker.log_dcf(inputs, result)
+        print(f"\nLogged to {config.DCF_LOG.name} (run tracker.py to see past calls).")
+    except PermissionError:
+        print(f"\nCould not log the call: close {config.DCF_LOG.name} and re-run.")
+
     # Comps and the football field are extras: if they fail, the DCF stands.
     import comps
     import football

@@ -15,6 +15,7 @@ import config
 import data
 import export_excel
 import sec_check
+import tracker
 import scoring
 from universe import get_universe
 
@@ -131,6 +132,13 @@ def run():
     print_top(ranked, as_of)
     print(f"\nScored {len(ranked)} stocks, excluded {len(exclusions)} "
           f"(total {len(ranked) + len(exclusions)}). Saved: {config.SCORES_FILE}")
+
+    # Save today's top picks so tracker.py can later check how they did.
+    try:
+        tracker.log_screener(ranked, prices.ffill().iloc[-1])
+        print(f"Top {config.SNAPSHOT_TOP_N} logged to {config.SCREENER_LOG.name}.")
+    except PermissionError:
+        print(f"Could not log the top picks: close {config.SCREENER_LOG.name} and re-run.")
 
     # --- Phase 3: Excel ----------------------------------------------------
     try:

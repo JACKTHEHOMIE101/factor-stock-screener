@@ -1,0 +1,5 @@
+date,ticker,name,sector,price,bear,base,bull,upside_base,wacc,start_growth,implied_growth,screener_rank,data_source,sec_check
+2026-12-08,MPC,Marathon Petroleum,Energy,362.08,165.7,280.42,437.48,-0.2255,0.0698,-0.0923,-0.0502,9,SEC,OK
+2026-12-08,TXRH,"Texas Roadhouse, Inc.",Consumer Cyclical,190.62,84.27,122.68,173.37,-0.3564,0.0856,0.1355,0.2372,,Yahoo,
+2026-12-08,MSI,Motorola Solutions,Information Technology,553.33,189.0,285.14,412.76,-0.4847,0.0829,0.0863,0.231,368,SEC,Not checked
+2026-12-08,ABBV,AbbVie,Health Care,290.91,177.0,270.1,395.76,-0.0715,0.0649,0.0175,0.0322,16,SEC,OK

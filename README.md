@@ -224,6 +224,26 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | Momentum | 12-1 month return, 6-month return | Higher |
 | Growth | Revenue growth YoY, earnings growth YoY | Higher |
 
+## Prediction tracker (`tracker.py`)
+
+A backtest isn't possible with free data (see the top of this page), so the models are tested going forward instead: every call is written down when it's made, and checked later against what prices actually did.
+
+- **Every DCF run** adds a row to `tracker/dcf_predictions.csv`: date, price, bear/base/bull value, upside, WACC, the growth the price implies, screener rank, data source and SEC check.
+- **Every screener run** adds its top 25 (`SNAPSHOT_TOP_N`) with prices to `tracker/screener_snapshots.csv`.
+- A re-run on the same day replaces that day's rows; earlier rows are never edited. Both logs are committed to git, so the commit history shows when each call was made.
+
+To see how the calls have done:
+
+```powershell
+.\.venv\Scripts\python.exe tracker.py
+```
+
+It prints a scorecard and builds `tracker/prediction_tracker.xlsx`: the scorecard, every DCF call with its return since, every screener snapshot against the S&P 500, and a chart per stock of its price against its bear/base/bull values.
+
+**How a call is judged.** Returns include dividends and are compared with SPY (an S&P 500 fund) over exactly the same days. A DCF call is *right* if a stock called undervalued beat SPY, or a stock called overvalued lagged it. Calls younger than 90 days (`TRACKER_MIN_DAYS`) are shown but not judged, and hit rates and averages stay blank until 10 calls (`TRACKER_MIN_CALLS`) stand behind them: a hit rate built on three calls over three weeks would be noise. Stock splits since a call are detected and the DCF values rescaled.
+
+**Expect it to take a while.** Prices can take years to move toward a DCF value. After a year and 30+ calls the scorecard starts to mean something; before that, treat it as a diary.
+
 ## Known limitations
 
 - **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings for the DCF and for the top 100 ranked stocks (see SEC cross-check), but not for every stock.
@@ -246,6 +266,8 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | `dcf.py` | DCF: pulls statements, runs the model, applies guardrails |
 | `sec.py` | Reads official reported financials from SEC EDGAR for the DCF |
 | `sec_check.py` | Compares the top 100's Yahoo metrics with their latest SEC filings and flags disagreements |
+| `tracker.py` | Logs every DCF and screener call, then scores them against what prices did |
+| `tracker/` | The two prediction logs (committed) and the generated tracker workbook |
 | `dcf_excel.py` | Writes the formula-driven Excel model (DCF, comps, football field) |
 | `comps.py` | Picks peer companies and values the stock on their multiples |
 | `football.py` | Draws the football field chart |

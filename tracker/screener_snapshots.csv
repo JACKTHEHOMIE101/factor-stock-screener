@@ -1,0 +1,51 @@
+date,universe,rank,ticker,name,sector,composite,price,sec_check
+2026-12-08,sp500,1,SNDK,Sandisk,Information Technology,1.417,89.6,OK
+2026-12-08,sp500,2,NEM,Newmont,Materials,1.331,111.36,OK
+2026-12-08,sp500,3,MU,Micron Technology,Information Technology,1.273,665.15,OK
+2026-12-08,sp500,4,CF,CF Industries,Materials,1.226,116.58,OK
+2026-12-08,sp500,5,LLY,Lilly (Eli),Health Care,1.165,1424.1,OK
+2026-12-08,sp500,6,APA,APA Corporation,Energy,1.148,44.69,OK
+2026-12-08,sp500,7,REGN,Regeneron Pharmaceuticals,Health Care,1.101,1060.48,OK
+2026-12-08,sp500,8,HAS,Hasbro,Consumer Discretionary,1.096,117.08,OK
+2026-12-08,sp500,9,MPC,Marathon Petroleum,Energy,1.091,362.08,OK
+2026-12-08,sp500,10,SWK,Stanley Black & Decker,Industrials,1.068,107.15,OK
+2026-12-08,sp500,11,VLO,Valero Energy,Energy,1.056,346.19,OK
+2026-12-08,sp500,12,NUE,Nucor,Materials,1.028,263.76,OK
+2026-12-08,sp500,13,MO,Altria,Consumer Staples,1.002,78.95,OK
+2026-12-08,sp500,14,BBY,Best Buy,Consumer Discretionary,0.952,101.75,OK
+2026-12-08,sp500,15,EXPD,Expeditors International,Industrials,0.918,205.71,OK
+2026-12-08,sp500,16,ABBV,AbbVie,Health Care,0.908,290.91,OK
+2026-12-08,sp500,17,TGT,Target Corporation,Consumer Staples,0.904,173.68,OK
+2026-12-08,sp500,18,KDP,Keurig Dr Pepper,Consumer Staples,0.874,34.59,OK
+2026-12-08,sp500,19,SPG,Simon Property Group,Real Estate,0.87,231.0,OK
+2026-12-08,sp500,20,WDC,Western Digital,Information Technology,0.851,298.52,OK
+2026-12-08,sp500,21,PSX,Phillips 66,Energy,0.836,247.11,OK
+2026-12-08,sp500,22,ADP,Automatic Data Processing,Industrials,0.816,321.71,OK
+2026-12-08,sp500,23,CBOE,Cboe Global Markets,Financials,0.798,388.74,OK
+2026-12-08,sp500,24,EOG,EOG Resources,Energy,0.792,149.72,OK
+2026-12-08,sp500,25,CPAY,Corpay,Financials,0.785,462.34,OK
+2026-12-08,sp1500,1,LTC,"LTC Properties, Inc.",Real Estate,1.784,42.9,FLAG
+2026-12-08,sp1500,2,INSW,"International Seaways, Inc.",Energy,1.662,109.95,OK
+2026-12-08,sp1500,3,SNDK,Sandisk,Information Technology,1.616,89.6,OK
+2026-12-08,sp1500,4,SEZL,Sezzle,Financials,1.551,149.31,FLAG
+2026-12-08,sp1500,5,MU,Micron Technology,Information Technology,1.517,665.15,OK
+2026-12-08,sp1500,6,PBF,PBF Energy,Energy,1.455,59.11,Not checked
+2026-12-08,sp1500,7,CXW,CoreCivic,Industrials,1.452,31.44,OK
+2026-12-08,sp1500,8,PTGX,"Protagonist Therapeutics, Inc.",Health Care,1.419,143.2,OK
+2026-12-08,sp1500,9,HALO,Halozyme,Health Care,1.41,100.62,Not checked
+2026-12-08,sp1500,10,VIRT,"Virtu Financial, Inc.",Financials,1.379,59.95,OK
+2026-12-08,sp1500,11,LPG,Dorian LPG Ltd.,Energy,1.375,51.29,FLAG
+2026-12-08,sp1500,12,RGLD,Royal Gold,Materials,1.355,264.06,Not checked
+2026-12-08,sp1500,13,MPC,Marathon Petroleum,Energy,1.353,362.08,OK
+2026-12-08,sp1500,14,MBIN,Merchants Bancorp,Financials,1.301,46.89,OK
+2026-12-08,sp1500,15,LQDA,Liquidia Corporation,Health Care,1.291,63.81,FLAG
+2026-12-08,sp1500,16,VLO,Valero Energy,Energy,1.285,346.19,OK
+2026-12-08,sp1500,17,DINO,HF Sinclair,Energy,1.266,87.44,Not checked
+2026-12-08,sp1500,18,APA,APA Corporation,Energy,1.254,44.69,OK
+2026-12-08,sp1500,19,NEM,Newmont,Materials,1.25,111.36,OK
+2026-12-08,sp1500,20,AAMI,Acadian Asset Management Inc.,Financials,1.21,89.7,OK
+2026-12-08,sp1500,21,CF,CF Industries,Materials,1.198,116.58,OK
+2026-12-08,sp1500,22,CENX,Century Aluminum Company,Materials,1.189,29.55,OK
+2026-12-08,sp1500,23,MO,Altria,Consumer Staples,1.142,78.95,OK
+2026-12-08,sp1500,24,PAYC,"Paycom Software, Inc.",Industrials,1.138,261.98,OK
+2026-12-08,sp1500,25,ANF,Abercrombie & Fitch,Consumer Discretionary,1.137,179.5,OK

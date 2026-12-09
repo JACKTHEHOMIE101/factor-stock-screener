@@ -191,6 +191,24 @@ SEC_MAX_QUARTER_AGE_DAYS = 200  # ignore SEC figures whose latest quarter is old
 # DCF (Phase 5)
 # ---------------------------------------------------------------------------
 DCF_DIR = ROOT / "dcf"
+
+# ---------------------------------------------------------------------------
+# Prediction tracker (tracker.py)
+# ---------------------------------------------------------------------------
+# Every DCF run and every screener run is written to a log that is never
+# edited afterwards, then later compared with what prices actually did. The
+# logs live in git on purpose: the commit history proves when each call was made.
+TRACKER_DIR = ROOT / "tracker"
+DCF_LOG = TRACKER_DIR / "dcf_predictions.csv"
+SCREENER_LOG = TRACKER_DIR / "screener_snapshots.csv"
+TRACKER_FILE = TRACKER_DIR / "prediction_tracker.xlsx"
+SNAPSHOT_TOP_N = 25              # screener picks saved per run
+BENCHMARK = "SPY"                # S&P 500 fund: what "beating the market" means here
+# A call younger than this is shown but not scored: over a few weeks, prices
+# move on news, and a hit rate built on that would be noise.
+TRACKER_MIN_DAYS = 90
+# Averages need enough calls behind them; below this the scorecard says so.
+TRACKER_MIN_CALLS = 10
 # Projection horizon. 10 years, not 5: growth fades to the terminal rate over
 # the whole period, so a company growing 15% today isn't forced down to GDP
 # growth within five years. Banks use 10 years for growing companies.
