@@ -30,8 +30,9 @@ PCT2 = '0.00%'
 PRICE = '$#,##0.00'
 
 
-def write_dcf_workbook(i, r) -> str:
-    """i = dcf.Inputs, r = dcf.run_dcf() result. Returns the saved path."""
+def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
+    """i = dcf.Inputs, r = dcf.run_dcf() result, c = comps.run_comps() result
+    (or None), ff_rows/png = football.make() output. Returns the saved path."""
     wb = Workbook()
     ws = wb.active
     ws.title = "DCF"
@@ -268,6 +269,11 @@ def write_dcf_workbook(i, r) -> str:
 
     ws.freeze_panes = "B4"
 
+    cr = comps_result      # not 'c': that name is the column loop variable above
+    comps_cells = _comps_sheet(wb, i, cr) if cr else {}
+    if ff_rows:
+        _football_sheet(wb, i, ff_rows, comps_cells, png)
+
     # ---------------- Notes sheet ----------------
     ns = wb.create_sheet("Notes")
     ns.column_dimensions["A"].width = 110
@@ -295,6 +301,11 @@ def write_dcf_workbook(i, r) -> str:
         "slightly understates value.",
         "  - Leases, pensions and stock-based compensation are not adjusted for.",
         "",
+        "Comps: " + (f"peers chosen from {cr['how']}. All comps figures, the target's "
+                     "included, are Yahoo's trailing 12 months, so both sides of each "
+                     "multiple are measured the same way." if cr else "not available."),
+        *([f"  - {x}" for x in cr["notes"]] if cr else []),
+        "",
         "For research and learning only. Not investment advice.",
     ]
     for k, text in enumerate(lines, start=1):
@@ -305,3 +316,146 @@ def write_dcf_workbook(i, r) -> str:
     path = config.DCF_DIR / f"{i.ticker}_dcf.xlsx"
     wb.save(path)
     return str(path)
+
+
+def _style_header(ws, row, labels):
+    for k, text in enumerate(labels, start=1):
+        cell = ws.cell(row, k, text)
+        cell.font, cell.fill = HEAD, HEAD_FILL
+        cell.alignment = Alignment(horizontal="center", wrap_text=True)
+
+
+def _comps_sheet(wb, i, c) -> dict:
+    """Peers, their multiples, quartiles and the implied price, all as live
+    formulas over the peers' raw figures. Returns the addresses the football
+    field needs."""
+    ws = wb.create_sheet("Comps")
+    widths = [9, 30, 13, 13, 13, 11, 9, 11, 9]
+    for k, w in enumerate(widths, start=1):
+        ws.column_dimensions[col(k)].width = w
+    ws["A1"] = f"{i.ticker}: comparable companies"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A2"] = (f"Peers: {c['how']}. Yahoo Finance, trailing 12 months, $ millions except "
+                "per-share. Negative multiples left blank (a loss isn't 'cheap').")
+    ws["A2"].font = Font(italic=True, color="595959")
+    ws["A3"] = "Blue = input you can change: edit a peer's figures, or delete a row."
+    ws["A3"].font = BLUE
+
+    _style_header(ws, 5, ["Ticker", "Name", "Market cap", "Enterprise value", "EBITDA",
+                          "Price", "EPS", "EV/EBITDA", "P/E"])
+    peers = c["peers"]
+    first = 6
+    last = first + len(peers) - 1
+    for k, (t, row) in enumerate(peers.iterrows()):
+        rr = first + k
+        ws.cell(rr, 1, t)
+        ws.cell(rr, 2, row["name"])
+        for cc, key, fmt in ((3, "market_cap", M), (4, "ev", M), (5, "ebitda", M),
+                             (6, "price", PRICE), (7, "eps", '0.00')):
+            v = row[key]
+            cell = ws.cell(rr, cc, None if v != v else float(v))   # NaN -> blank
+            cell.number_format, cell.font = fmt, BLUE
+        ws.cell(rr, 8, f'=IF(AND(ISNUMBER(D{rr}),ISNUMBER(E{rr}),E{rr}>0),D{rr}/E{rr},"")'
+                ).number_format = '0.0"x"'
+        ws.cell(rr, 9, f'=IF(AND(ISNUMBER(F{rr}),ISNUMBER(G{rr}),G{rr}>0),F{rr}/G{rr},"")'
+                ).number_format = '0.0"x"'
+
+    n_min = config.COMPS_MIN_PEERS
+    s0 = last + 2
+    stats = (("25th percentile", "QUARTILE({r},1)"), ("Median", "MEDIAN({r})"),
+             ("75th percentile", "QUARTILE({r},3)"))
+    for k, (label, f) in enumerate(stats):
+        rr = s0 + k
+        ws.cell(rr, 2, label).font = BOLD
+        for cc in ("H", "I"):
+            rng = f"{cc}{first}:{cc}{last}"
+            ws[f"{cc}{rr}"] = f'=IF(COUNT({rng})>={n_min},{f.format(r=rng)},"n/a")'
+            ws[f"{cc}{rr}"].number_format, ws[f"{cc}{rr}"].font = '0.0"x"', BOLD
+    ws.cell(s0 + 3, 2, "Peers with a usable multiple")
+    for cc in ("H", "I"):
+        ws[f"{cc}{s0 + 3}"] = f"=COUNT({cc}{first}:{cc}{last})"
+    ws.cell(s0 + 3, 2).font = Font(italic=True, color="595959")
+
+    t = c["target"]
+    t0 = s0 + 5
+    ws.cell(t0, 1, f"{i.ticker} (Yahoo, LTM)").font = BOLD
+    tgt = {}
+    for k, (label, key, fmt) in enumerate((
+            ("Share price", "price", PRICE), ("Market cap", "market_cap", M),
+            ("Enterprise value", "ev", M), ("EBITDA", "ebitda", M), ("EPS", "eps", '0.00'))):
+        rr = t0 + 1 + k
+        ws.cell(rr, 2, label)
+        cell = ws.cell(rr, 3, float(t[key]))
+        cell.number_format, cell.font = fmt, BLUE
+        tgt[key] = f"$C${rr}"
+    rr = t0 + 6
+    ws.cell(rr, 2, "Net debt (EV - market cap)")
+    ws.cell(rr, 3, f"={tgt['ev']}-{tgt['market_cap']}").number_format = M
+    tgt["net_debt"] = f"$C${rr}"
+    rr = t0 + 7
+    ws.cell(rr, 2, "Shares (market cap / price, m)")
+    ws.cell(rr, 3, f"={tgt['market_cap']}/{tgt['price']}").number_format = '#,##0.0'
+    tgt["shares"] = f"$C${rr}"
+
+    i0 = t0 + 9
+    _style_header(ws, i0, ["", "Implied value per share", "25th pct", "Median", "75th pct"])
+    out = {}
+    for k, (name, mcol) in enumerate((("EV/EBITDA", "H"), ("P/E", "I"))):
+        rr = i0 + 1 + k
+        ws.cell(rr, 2, f"At peers' {name}").font = BOLD
+        for j, cc in enumerate(("C", "D", "E")):
+            mult = f"${mcol}${s0 + j}"
+            if name == "EV/EBITDA":
+                f = (f'=IF(AND(ISNUMBER({mult}),{tgt["ebitda"]}>0),({mult}*{tgt["ebitda"]}'
+                     f'-{tgt["net_debt"]})/{tgt["shares"]},"n/a")')
+            else:
+                f = f'=IF(AND(ISNUMBER({mult}),{tgt["eps"]}>0),{mult}*{tgt["eps"]},"n/a")'
+            ws[f"{cc}{rr}"] = f
+            ws[f"{cc}{rr}"].number_format = PRICE
+        ws[f"D{rr}"].fill = KEY_FILL
+        out[name] = {"low": f"Comps!$C${rr}", "high": f"Comps!$E${rr}",
+                     "mid": f"Comps!$D${rr}"}
+    ws.cell(i0 + 3, 2, "EV/EBITDA: (multiple x EBITDA - net debt) / shares.  "
+                       "P/E: multiple x EPS.").font = Font(italic=True, color="595959")
+    ws.freeze_panes = "A6"
+    return out
+
+
+def _football_sheet(wb, i, rows, comps_cells, png):
+    """The football field's numbers as formulas, plus the chart picture."""
+    from openpyxl.drawing.image import Image
+    ws = wb.create_sheet("Football Field", 1)
+    for k, w in enumerate((34, 13, 13, 13), start=1):
+        ws.column_dimensions[col(k)].width = w
+    ws["A1"] = f"{i.ticker}: value per share by method"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A2"] = ("The table recalculates with the DCF and Comps sheets. The picture "
+                "below is drawn by Python when the model is built and does not.")
+    ws["A2"].font = Font(italic=True, color="595959")
+    _style_header(ws, 4, ["Method", "Low", "High", "Median / base"])
+    for k, row in enumerate(rows):
+        rr = 5 + k
+        label = row["label"].replace("\n", ", ")
+        ws.cell(rr, 1, label)
+        if label.startswith("52-week"):
+            vals = (row["low"], row["high"], None)
+            for cc, v in zip("BCD", vals):
+                if v is not None:
+                    ws[f"{cc}{rr}"], ws[f"{cc}{rr}"].font = v, BLUE
+        elif label.startswith("Comps"):
+            ref = comps_cells["EV/EBITDA" if "EV/EBITDA" in label else "P/E"]
+            ws[f"B{rr}"], ws[f"C{rr}"], ws[f"D{rr}"] = (
+                f"={ref['low']}", f"={ref['high']}", f"={ref['mid']}")
+        else:      # DCF: the middle 3x3 of the sensitivity table
+            ws[f"B{rr}"], ws[f"C{rr}"], ws[f"D{rr}"] = (
+                "=MIN(DCF!$D$69:$F$71)", "=MAX(DCF!$D$69:$F$71)", "=DCF!$B$59")
+        for cc in "BCD":
+            ws[f"{cc}{rr}"].number_format = PRICE
+    rr = 5 + len(rows)
+    ws.cell(rr, 1, "Current share price").font = BOLD
+    ws[f"B{rr}"] = "=DCF!$B$16"
+    ws[f"B{rr}"].number_format, ws[f"B{rr}"].font = PRICE, BOLD
+    if png:
+        img = Image(png)
+        img.width, img.height = img.width * 0.5, img.height * 0.5
+        ws.add_image(img, f"A{rr + 2}")

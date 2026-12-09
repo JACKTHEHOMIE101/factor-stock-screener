@@ -28,6 +28,7 @@ Python computes every number here AND writes an Excel model with live formulas
 For research and learning only. Not investment advice.
 """
 
+import os
 import sys
 from dataclasses import dataclass, field
 from io import StringIO
@@ -72,6 +73,7 @@ class Inputs:
     cost_of_debt: float
     notes: list = field(default_factory=list)   # every assumption we had to make
     sources: dict = field(default_factory=dict)  # item -> where its number came from
+    yahoo: dict = field(default_factory=dict)    # Yahoo's LTM figures, for comps
 
 
 # ---------------------------------------------------------------------------
@@ -111,19 +113,18 @@ def _row(statement: pd.DataFrame, *names) -> pd.Series:
 def get_inputs(ticker: str) -> Inputs:
     ticker = ticker.upper().replace(".", "-")
 
-    # Company facts come from the screener's own files, so the DCF agrees
-    # with how the screener classified the company.
-    if not config.METRICS_FILE.exists():
-        raise DCFRefused("Run main.py first: the DCF uses its classification data.")
-    metrics = pd.read_csv(config.METRICS_FILE, index_col=0)
-    if ticker not in metrics.index:
-        raise DCFRefused(f"{ticker} is not in the S&P 500 universe.")
-    m = metrics.loc[ticker]
-    rank = None
-    if config.SCORES_FILE.exists():
-        scores = pd.read_csv(config.SCORES_FILE, index_col=0)
-        if ticker in scores.index:
-            rank = int(scores.at[ticker, "rank"])
+    t = yf.Ticker(ticker)
+    info = t.info or {}
+    if not (info.get("currentPrice") or info.get("regularMarketPrice")):
+        raise DCFRefused(f"Yahoo has no price for {ticker}: check the ticker.")
+    if info.get("quoteType") not in (None, "EQUITY"):
+        raise DCFRefused(f"{ticker} is not a company's stock (Yahoo type: {info.get('quoteType')}).")
+    if info.get("financialCurrency", "USD") != "USD":
+        raise DCFRefused(
+            f"{ticker} reports in {info['financialCurrency']}, not US dollars. Its "
+            "statements, price and the US Treasury rate would be in different "
+            "currencies; this model only handles US-dollar reporters.")
+    m, rank = _profile(ticker, info)
 
     # Guardrail 1: banks and insurers.
     if m["is_financial"]:
@@ -144,9 +145,10 @@ def get_inputs(ticker: str) -> Inputs:
             "to 3-4% and the value up by 10x or more. Value the car business on "
             "EV/EBIT and the finance arm on price-to-book separately instead.")
 
-    t = yf.Ticker(ticker)
-    info = t.info
     notes, sources = [], {}
+    if rank is None and m["source"] == "Yahoo":
+        notes.append(f"{ticker} is outside the screener's universe: name, sector and "
+                     f"industry from Yahoo ({m['sub_industry']}).")
     yahoo_hist, yahoo_bs, yahoo_bs_date = _yahoo_statements(t)
 
     # --- Statements: SEC filings first, Yahoo only to fill gaps -------------
@@ -176,7 +178,11 @@ def get_inputs(ticker: str) -> Inputs:
         bs_vals, bs_tags, bs_date = sec.balance_sheet(facts)
         sec_shares, shares_src = sec.shares_outstanding(facts)
     except sec.SECUnavailable as err:
-        notes.append(f"SEC data unavailable ({err}); every statement figure is from Yahoo.")
+        hint = ("" if os.environ.get("SEC_USER_AGENT") else
+                " Outside the S&P 500 the SEC needs a contact email to look the company "
+                "up: set SEC_USER_AGENT (see README).")
+        notes.append(f"SEC data unavailable ({err}); every statement figure is from "
+                     f"Yahoo.{hint}")
         hist = yahoo_hist
         sources = {item: "Yahoo" for item in hist.columns}
         bs_vals, bs_tags, bs_date = {}, {}, None
@@ -290,7 +296,41 @@ def get_inputs(ticker: str) -> Inputs:
         rf=rf, rf_source=rf_source, beta=float(beta),
         tax_rate=float(tax_rate), cost_of_debt=float(cost_of_debt),
         notes=notes, sources=sources,
+        yahoo={k: info.get(k) for k in YAHOO_COMPS_FIELDS},
     )
+
+
+YAHOO_COMPS_FIELDS = ["ebitda", "trailingEps", "enterpriseValue", "marketCap",
+                      "fiftyTwoWeekLow", "fiftyTwoWeekHigh", "industry", "industryKey",
+                      "currentPrice", "regularMarketPrice"]
+
+# Yahoo industries treated as banks/lenders/insurers for stocks outside the
+# screener's universe (inside it, the screener's GICS rules in config.py win).
+YAHOO_FINANCIAL_INDUSTRIES = {"Credit Services", "Mortgage Finance", "Capital Markets"}
+
+
+def _profile(ticker: str, info: dict) -> tuple[dict, int | None]:
+    """Name, sector, industry and bank flag: from the screener if the stock is
+    in its universe (so the two agree), otherwise from Yahoo."""
+    if config.METRICS_FILE.exists():
+        metrics = pd.read_csv(config.METRICS_FILE, index_col=0)
+        if ticker in metrics.index:
+            row = metrics.loc[ticker]
+            rank = None
+            if config.SCORES_FILE.exists():
+                scores = pd.read_csv(config.SCORES_FILE, index_col=0)
+                if ticker in scores.index:
+                    rank = int(scores.at[ticker, "rank"])
+            return {"name": row["name"], "sector": row["sector"],
+                    "sub_industry": row["sub_industry"],
+                    "is_financial": bool(row["is_financial"]), "source": "screener"}, rank
+    industry = info.get("industry") or "unknown industry"
+    fin = (info.get("sector") == "Financial Services" and (
+        (industry.startswith(("Banks", "Insurance")) and industry != "Insurance Brokers")
+        or industry in YAHOO_FINANCIAL_INDUSTRIES))
+    return {"name": info.get("longName") or info.get("shortName") or ticker,
+            "sector": info.get("sector") or "unknown sector",
+            "sub_industry": industry, "is_financial": fin, "source": "Yahoo"}, None
 
 
 def _yahoo_statements(t):
@@ -310,7 +350,7 @@ def _yahoo_statements(t):
     bs = qbs if not qbs.empty else safe("balance_sheet")
 
     hist = pd.DataFrame({
-        "revenue": _row(inc, "Total Revenue"),
+        "revenue": _row(inc, "Total Revenue", "Operating Revenue"),
         "ocf": _row(cf, "Operating Cash Flow"),
         "capex": _row(cf, "Capital Expenditure"),
         "interest": _row(inc, "Interest Expense", "Interest Expense Non Operating"),
@@ -594,7 +634,7 @@ def print_summary(i: Inputs, r: dict):
             print(f"  - {x}")
 
 
-def main(ticker: str):
+def main(ticker: str, peers: list | None = None):
     try:
         inputs = get_inputs(ticker)
         result = run_dcf(inputs)
@@ -603,17 +643,31 @@ def main(ticker: str):
         return None
     print_summary(inputs, result)
 
+    # Comps and the football field are extras: if they fail, the DCF stands.
+    import comps
+    import football
+    c = None
+    try:
+        found, how = comps.find_peers(inputs.ticker, inputs.yahoo.get("industryKey"),
+                                      inputs.yahoo.get("marketCap") or 1, peers)
+        c = comps.run_comps(inputs, found, how)
+        comps.print_comps(c)
+    except comps.CompsUnavailable as err:
+        print(f"\nNo comps: {err}")
+    ff_rows, png = football.make(inputs, result, c)
+    print(f"\nFootball field chart saved: {png}")
+
     from dcf_excel import write_dcf_workbook   # imported here: only needed on success
     try:
-        path = write_dcf_workbook(inputs, result)
-        print(f"\nExcel model saved: {path}")
+        path = write_dcf_workbook(inputs, result, c, ff_rows, png)
+        print(f"Excel model saved: {path}")
     except PermissionError:
         print("\nCould not save the Excel model: close it in Excel and re-run.")
-    return inputs, result
+    return inputs, result, c
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: .\\.venv\\Scripts\\python.exe dcf.py TICKER")
+    if len(sys.argv) not in (2, 3):
+        print(r"Usage: .\.venv\Scripts\python.exe dcf.py TICKER [PEER1,PEER2,...]")
         sys.exit(1)
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2].split(",") if len(sys.argv) == 3 else None)

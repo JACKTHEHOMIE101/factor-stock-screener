@@ -70,13 +70,21 @@ Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 
 
 ## DCF valuation (Phase 5)
 
-Value any non-financial S&P 500 stock (run `main.py` first), from `G:\SCREENER`:
+Value any US-listed, US-dollar-reporting company (not just the S&P 500), from `G:\SCREENER`:
 
 ```powershell
 .\.venv\Scripts\python.exe dcf.py MPC
 ```
 
-The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **live formulas**. Blue cells are inputs: change beta or terminal growth and the value per share and the sensitivity table recalculate. The Excel formulas and the Python numbers are checked against each other and match.
+To choose the comparable companies yourself, list them after the ticker (no spaces):
+
+```powershell
+.\.venv\Scripts\python.exe dcf.py MSI CSCO,HPE,ZBRA,CIEN,UI,ANET
+```
+
+The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **live formulas**, plus `dcf\MPC_football_field.png`.
+
+**Excel sheets:** DCF · Football Field · Comps · Notes. Blue cells are inputs: change beta or terminal growth and the value per share and the sensitivity table recalculate. The Excel formulas and the Python numbers are checked against each other and match.
 
 **How it works:**
 1. **History:** 4 years of revenue, operating cash flow, capital spending and interest from the company's **10-K filings on SEC EDGAR** (see below).
@@ -95,10 +103,18 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 
 **Calibration (December 2026).** On the same 22-stock sample, the old settings (5 years, flat all-history margin, 5% premium) gave a median of −56%; the current ones give −44%, with 6 of 18 valued above their price. Most stocks still read as overvalued, and that is the honest answer at these assumptions rather than a bug: at a 7–10% WACC and 2.5% terminal growth, a stock trading at 30× free cash flow needs roughly 15–25% early growth to be worth its price, which is what the reverse DCF shows. The settings were not tuned further to make the median look better.
 
+9. **Comparable companies** (`comps.py`): up to 8 peers from the same Yahoo industry, closest in market cap, or your own list. Their trailing-12-month EV/EBITDA and P/E (negative ones left out) give a 25th-to-75th-percentile range, turned into a value per share:
+   - EV/EBITDA: (peer multiple × company's EBITDA − net debt) ÷ shares
+   - P/E: peer multiple × company's EPS
+   - All comps figures, the company's own included, are Yahoo's, so both sides of every multiple are measured the same way. Needs at least 3 peers with a positive multiple.
+   - Automatic peers are only as good as Yahoo's industry labels (Motorola Solutions gets Lumentum and a satellite startup). Check the list and pass your own when it's off.
+10. **Football field** (`football.py`): one chart with the value range from each method (52-week trading range, comps, DCF) against today's price. The DCF bar is WACC ±1% and terminal growth ±0.5%.
+
 **It refuses, with the reason, when a DCF would be dishonest:**
 - banks and insurers
 - GM and Ford, whose car-loan arms make their debt a lender's, not the company's
 - negative average free cash flow, or a terminal margin heading below zero
+- funds and ETFs, and companies that report in a currency other than US dollars
 - fewer than 3 years of complete statements
 
 It warns when WACC is within 1% of terminal growth, when debt is over half the capital structure, when terminal value is over 85% of enterprise value, and whenever it had to substitute an assumption for bad data. The **Notes** sheet in each model lists every substitution plus the model's known limits.
@@ -117,7 +133,15 @@ It warns when WACC is within 1% of terminal growth, when debt is over half the c
 - **Debt excludes operating leases, on purpose.** Yahoo's "Total Debt" includes them; MGM, for example, has $5.7B of borrowings but $29.4B with its casino leases. Operating cash flow is already after rent, so counting leases as debt too would charge the company twice.
 - **Reliability test:** on 20 random non-financial S&P 500 stocks, about 95% of inputs came straight from SEC filings, and all five large debt gaps against Yahoo traced back to leases.
 
-The SEC data is cached in `data/cache/sec/` for 7 days. The SEC asks automated tools to identify themselves; if it ever refuses requests, set an `SEC_USER_AGENT` environment variable to `"Your Name your@email.com"`.
+The SEC data is cached in `data/cache/sec/` for 7 days.
+
+**Companies outside the S&P 500:** the SEC ID number (CIK) comes from the S&P 500 list. For anything else, the SEC's own lookup file is only served to requests that identify a person with an email, so without it those companies run on Yahoo figures alone (the model says so in its notes). To enable it, run this once in PowerShell with your own name and email, then open a new PowerShell window:
+
+```powershell
+setx SEC_USER_AGENT "Your Name your@email.com"
+```
+
+It is stored in your Windows account settings, not in the code, so it never reaches GitHub.
 
 ## The dashboard (Phase 4)
 
@@ -177,6 +201,8 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | `export_excel.py` | Builds the formatted four-sheet Excel workbook |
 | `dcf.py` | DCF: pulls statements, runs the model, applies guardrails |
 | `sec.py` | Reads official reported financials from SEC EDGAR for the DCF |
-| `dcf_excel.py` | Writes the formula-driven Excel DCF model |
+| `dcf_excel.py` | Writes the formula-driven Excel model (DCF, comps, football field) |
+| `comps.py` | Picks peer companies and values the stock on their multiples |
+| `football.py` | Draws the football field chart |
 | `app.py` | Streamlit dashboard |
 | `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |

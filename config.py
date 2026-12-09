@@ -170,6 +170,12 @@ DCF_HIGH_DEBT_WEIGHT = 0.5
 # Warn when WACC is within this distance of terminal growth: the terminal
 # value formula divides by (WACC - g), which explodes as that gap shrinks.
 MIN_WACC_GROWTH_GAP = 0.01
+# Comparable companies (comps.py). Up to 8 peers from the same Yahoo
+# industry, the closest in market cap; a multiple needs at least 3 peers with
+# a positive value, or a "median" is just one or two companies.
+COMPS_MAX_PEERS = 8
+COMPS_MIN_PEERS = 3
+COMPS_CACHE_DAYS = 7
 # Sensitivity table steps
 SENS_WACC_STEP = 0.01
 SENS_GROWTH_STEP = 0.005
