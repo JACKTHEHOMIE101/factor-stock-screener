@@ -7,6 +7,24 @@ For learning and research only. Not investment advice.
 
 **Not built, on purpose: a backtest.** Yahoo only gives *today's* fundamentals. Testing the strategy on past years would score 2022 stocks with 2026 numbers (look-ahead bias) and make the results look far better than they could have been. An honest backtest needs point-in-time fundamentals, which are a paid dataset.
 
+## What it looks like
+
+**Football field:** each valuation method's range of value per share against today's price. Motorola Solutions trades at about its peers' EV/EBITDA, well above what its own cash flows support.
+
+![Football field chart for Motorola Solutions](docs/images/football_field.png)
+
+**The dashboard:** sliders re-weight the four factors and re-rank every stock live.
+
+![Screener dashboard](docs/images/dashboard.png)
+
+**The Excel DCF model:** blue cells are inputs, black cells are live formulas; the Bear/Base/Bull switch is cell E16.
+
+![Excel DCF model: history, assumptions and WACC](docs/images/dcf_model.png)
+
+![Excel DCF model: 10-year projection and valuation](docs/images/dcf_projection.png)
+
+*Figures as of December 2026. For research and learning only. Not investment advice.*
+
 ## How to run (Windows PowerShell)
 
 First time only, from the `G:\SCREENER` folder:

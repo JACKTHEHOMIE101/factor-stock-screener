@@ -29,6 +29,11 @@ PCT = '0.0%'
 PCT2 = '0.00%'
 PRICE = '$#,##0.00'
 
+# Columns C-L hold history and the 10 projection years; the Source and Notes
+# columns sit to their right, so wide text never splits the projection.
+SRC_COL = 3 + config.DCF_YEARS          # M: where each input came from
+NOTE_COL = SRC_COL + 1                  # N: plain-English notes
+
 
 def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     """i = dcf.Inputs, r = dcf.run_dcf() result, c = comps.run_comps() result
@@ -37,13 +42,14 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     ws = wb.active
     ws.title = "DCF"
     ws.column_dimensions["A"].width = 34
-    for c in range(2, 9):
+    for c in range(2, SRC_COL):
         ws.column_dimensions[col(c)].width = 13
-    ws.column_dimensions["I"].width = 60
+    ws.column_dimensions[col(SRC_COL)].width = 44
+    ws.column_dimensions[col(NOTE_COL)].width = 60
 
     def header(row, text):
         ws.cell(row, 1, text).font = HEAD
-        for c in range(1, 9):
+        for c in range(1, NOTE_COL + 1):
             ws.cell(row, c).fill = HEAD_FILL
 
     def put(row, label, value, fmt=None, blue=False, note=None, bold=False, cell_col=2):
@@ -55,7 +61,7 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         elif bold:
             c.font = BOLD
         if note:
-            ws.cell(row, 9, note).font = Font(italic=True, color="595959")
+            ws.cell(row, NOTE_COL, note).font = Font(italic=True, color="595959")
         return f"${col(cell_col)}${row}"
 
     ws["A1"] = f"{i.ticker}: {i.name}: discounted cash flow model"
@@ -84,7 +90,7 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         for k, v in enumerate(vals):
             c = ws.cell(row, 2 + k, v)
             c.number_format, c.font = M, BLUE
-    ws.cell(9, 9, "Negative = cash spent").font = Font(italic=True, color="595959")
+    ws.cell(9, NOTE_COL, "Negative = cash spent").font = Font(italic=True, color="595959")
 
     # Assumption rows are referenced by history formulas, so fix their addresses now.
     A = {k: f"$B${row}" for k, row in {
@@ -104,9 +110,9 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         if k:
             ws[f"{c}14"] = f"={c}7/{hc[k - 1]}7-1"
             ws[f"{c}14"].number_format = PCT
-    ws.cell(11, 9, "Paid in shares: no cash left, but shareholders were diluted, "
+    ws.cell(11, NOTE_COL, "Paid in shares: no cash left, but shareholders were diluted, "
                    "so it's treated as a cost").font = Font(italic=True, color="595959")
-    ws.cell(12, 9, "OCF + capex + interest x (1 - tax) - stock pay: cash for lenders AND "
+    ws.cell(12, NOTE_COL, "OCF + capex + interest x (1 - tax) - stock pay: cash for lenders AND "
                    "shareholders").font = Font(italic=True, color="595959")
 
     # ---------------- Assumptions ----------------
@@ -189,10 +195,9 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
 
     # ---------------- Projection ----------------
     pc = [col(3 + k) for k in range(n)]               # projection columns C..L
-    note_col = 3 + n                                  # first free column after them
-    ws.column_dimensions[col(note_col)].width = 60
+    note_col = NOTE_COL
     header(41, "PROJECTION ($m)")
-    for c in range(9, note_col + 1):                  # stretch the header bar
+    for c in range(1, note_col + 1):                  # stretch the header bar
         ws.cell(41, c).fill = HEAD_FILL
     ws.cell(42, 1, "Year").font = BOLD
     ws.cell(42, 2, f"Base {i.years[-1][:4]}").font = BOLD
@@ -283,15 +288,14 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     # ---------------- Source column ----------------
     # Where every input came from: SEC filing (and the exact XBRL label), or
     # Yahoo. Nothing is mixed in silently.
-    ws.column_dimensions["H"].width = 44
     src_style = Font(size=9, color="595959")
-    ws["H6"], ws["H15"] = "Source", "Source"
-    ws["H6"].font = ws["H15"].font = BOLD
+    ws.cell(6, SRC_COL, "Source").font = BOLD
+    ws.cell(15, SRC_COL, "Source").font = BOLD
     for row, item in ((7, "revenue"), (8, "ocf"), (9, "capex"), (10, "interest"), (11, "sbc"),
                       (16, "price"), (17, "shares"), (18, "debt"), (19, "cash"),
                       (20, "minority"), (22, "beta")):
-        ws.cell(row, 8, i.sources.get(item, "")).font = src_style
-    ws.cell(25, 8, "From SEC 10-K tax & pretax income" if
+        ws.cell(row, SRC_COL, i.sources.get(item, "")).font = src_style
+    ws.cell(25, SRC_COL, "From SEC 10-K tax & pretax income" if
             str(i.sources.get("tax_provision", "")).startswith("SEC") else
             "From Yahoo tax & pretax income").font = src_style
 
