@@ -298,12 +298,14 @@ def write_workbook(card, dcf, scr, snap_log, close):
     wb.save(config.TRACKER_FILE)
 
 
-def run():
+def compute(quiet: bool = False):
+    """Score every logged call against prices since. Returns
+    (card, dcf, scr, snap_log, close, as_of), or None if nothing is logged.
+    Used by run() below and by the dashboard's tracker section."""
     dcf_log = pd.read_csv(config.DCF_LOG, dtype={"date": str}) if config.DCF_LOG.exists() else None
     snap_log = pd.read_csv(config.SCREENER_LOG, dtype={"date": str}) if config.SCREENER_LOG.exists() else None
     if dcf_log is None and snap_log is None:
-        print("Nothing logged yet. Run dcf.py or main.py first; each run is logged automatically.")
-        return
+        return None
     tickers = [config.BENCHMARK]
     dates = []
     for log in (dcf_log, snap_log):
@@ -311,14 +313,24 @@ def run():
             tickers += list(log["ticker"])
             dates += list(log["date"])
     start = (pd.Timestamp(min(dates)) - pd.Timedelta(days=45)).date().isoformat()
-    print(f"Downloading prices for {len(set(tickers))} tickers since {start}...")
+    if not quiet:
+        print(f"Downloading prices for {len(set(tickers))} tickers since {start}...")
     close, adj = _history(tickers, start)
 
     dcf = score_dcf(dcf_log, close, adj) if dcf_log is not None else None
     scr = score_screener(snap_log, adj) if snap_log is not None else None
     card = scorecard(dcf, scr)
+    return card, dcf, scr, snap_log, close, adj.index[-1]
 
-    print(f"\nPREDICTION TRACKER   (prices through {adj.index[-1]:%Y-%m-%d})")
+
+def run():
+    result = compute()
+    if result is None:
+        print("Nothing logged yet. Run dcf.py or main.py first; each run is logged automatically.")
+        return
+    card, dcf, scr, snap_log, close, as_of = result
+
+    print(f"\nPREDICTION TRACKER   (prices through {as_of:%Y-%m-%d})")
     for a, b, e in card:
         print(f"  {a:<32} {b:<16} {e}")
     if dcf is not None:

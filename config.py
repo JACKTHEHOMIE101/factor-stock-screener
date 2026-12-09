@@ -226,6 +226,9 @@ DCF_YEARS = 10
 # (pages.stern.nyu.edu/~adamodar, "Historical Implied Equity Risk Premiums").
 # Re-check it once a year; it moves with the market.
 EQUITY_RISK_PREMIUM = 0.044
+# When Yahoo has no beta (recent listings), dcf.py measures one from the
+# stock's weekly returns against BENCHMARK, if it has at least this many.
+BETA_MIN_WEEKS = 52
 # FCF margin starts at the last 2 years' level and moves this share of the way
 # back to the all-history average by the final projection year (the terminal
 # year carries that margin forever). 0 = recent margin forever; 1 = full

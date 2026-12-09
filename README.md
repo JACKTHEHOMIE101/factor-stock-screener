@@ -159,6 +159,7 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 4. **WACC:**
    - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).
    - Adjusted beta = 0.67 × raw + 0.33 × 1.0, Bloomberg's standard, because measured betas drift toward 1.0.
+   - **When Yahoo has no beta** (recently listed stocks), it is measured from the stock's own weekly returns against SPY over up to 5 years, given at least 52 weeks (`BETA_MIN_WEEKS`). Before this, a missing beta became 1.0 (market average). Sandisk, spun off in February 2025, then came out worth $193 against a $93 price (+106%). Its measured beta is about 2.8, which raises the discount rate from 9.3% to 14.7% and gives $109 (+16%), in line with Micron, its closest peer, which the model calls fairly valued. With under 52 weeks of history it still falls back to 1.0, with a warning that the value is probably overstated.
    - Cost of debt = interest ÷ debt, after tax. Equity and debt are weighted by market value.
 5. **Discounting and terminal value:**
    - **Mid-year convention:** each year's cash is discounted from the middle of the year (year 1 at 0.5 years), because it arrives through the year, not on 31 December. Standard in banking models.
@@ -248,6 +249,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 - **Weight sliders.** Moving one re-blends the four factor scores and re-ranks all 499 stocks. "Δ vs equal weights" shows how far each stock moved. Ranks are always out of the whole universe, even when the sector filter is on.
 - **Sector filter, and sortable columns** (click a column header).
 - **Click a row** to see that stock's metrics against its sector: its value, the sector median, the share of sector peers it beats, and its z-score.
+- **Prediction tracker** at the bottom of the page: the same scorecard, DCF calls and screener snapshots as `tracker.py` (below), with prices refreshed at most once an hour.
 
 ## The Excel workbook (Phase 3)
 

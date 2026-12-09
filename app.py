@@ -248,3 +248,59 @@ else:
 # ---------------------------------------------------------------------------
 with st.expander(f"Excluded stocks ({len(excluded)}) and why"):
     st.dataframe(excluded, hide_index=True, width="stretch")
+
+# ---------------------------------------------------------------------------
+# Prediction tracker: were past calls right? (same numbers as tracker.py)
+# ---------------------------------------------------------------------------
+st.divider()
+st.subheader("Prediction tracker")
+st.caption("Every DCF run and every screener run is logged with that day's price. "
+           f"Here each call is checked against what the stock has done since, next to "
+           f"the S&P 500 (SPY) over the same days. A call is judged only once it is "
+           f"{config.TRACKER_MIN_DAYS}+ days old, and averages appear only after "
+           f"{config.TRACKER_MIN_CALLS}+ judged calls: before that it is noise, not evidence.")
+
+
+@st.cache_data(ttl=3600, show_spinner="Downloading prices for the tracker...")
+def load_tracker():
+    import tracker
+    return tracker.compute(quiet=True)
+
+
+try:
+    tr = load_tracker()
+except Exception as err:          # no internet, Yahoo down: say so, don't crash the page
+    tr = None
+    st.warning(f"Tracker prices could not be downloaded ({err}). Try again later.")
+
+if tr is not None:
+    card, tdcf, tscr, _, _, t_asof = tr
+    st.caption(f"Prices through {t_asof:%Y-%m-%d}.")
+    st.dataframe(pd.DataFrame(card, columns=["Measure", "Result", "What it means"]),
+                 hide_index=True, width="stretch")
+    if tdcf is not None and len(tdcf):
+        st.markdown("**DCF calls**")
+        show = tdcf.sort_values(["date", "ticker"], ascending=[False, True])[
+            ["date", "ticker", "call", "price", "base", "price_now", "return",
+             "spy_return", "excess", "verdict"]]
+        st.dataframe(show, hide_index=True, width="stretch", column_config={
+            "date": "Called on", "ticker": "Stock", "call": "Model said",
+            "price": st.column_config.NumberColumn("Price then", format="$%.2f"),
+            "base": st.column_config.NumberColumn("Model value", format="$%.2f"),
+            "price_now": st.column_config.NumberColumn("Price now", format="$%.2f"),
+            "return": st.column_config.NumberColumn("Stock return", format="percent"),
+            "spy_return": st.column_config.NumberColumn("S&P 500 return", format="percent"),
+            "excess": st.column_config.NumberColumn("Beat S&P by", format="percent"),
+            "verdict": "Verdict"})
+    if tscr is not None and len(tscr):
+        st.markdown(f"**Screener top {config.SNAPSHOT_TOP_N} picks**, equal amounts in each")
+        st.dataframe(tscr.sort_values("date", ascending=False)[
+            ["date", "universe", "picks", "picks_return", "spy_return", "excess", "verdict"]],
+            hide_index=True, width="stretch", column_config={
+                "date": "Snapshot", "universe": "Universe", "picks": "Stocks",
+                "picks_return": st.column_config.NumberColumn("Picks return", format="percent"),
+                "spy_return": st.column_config.NumberColumn("S&P 500 return", format="percent"),
+                "excess": st.column_config.NumberColumn("Beat S&P by", format="percent"),
+                "verdict": "Verdict"})
+elif tr is None and not (config.DCF_LOG.exists() or config.SCREENER_LOG.exists()):
+    st.info("Nothing logged yet. Run dcf.py or main.py; each run is logged automatically.")

@@ -277,8 +277,22 @@ def get_inputs(ticker: str) -> Inputs:
 
     beta = info.get("beta")
     if beta is None or not (0 < beta < 4):
-        notes.append(f"Raw beta unavailable or implausible ({beta}); used 1.0 (market average).")
-        beta = 1.0
+        # Yahoo has no beta for recent listings (Sandisk, spun off Feb 2025).
+        # Assuming 1.0 there called Sandisk worth double: its measured beta
+        # is about 3, which raises the discount rate from 9% to 15%. So
+        # measure it from the stock's own prices when there's enough history.
+        measured, weeks = measure_beta(ticker)
+        if measured is not None and 0 < measured < 6:
+            notes.append(f"Yahoo has no usable beta ({beta}); measured {measured:.2f} from "
+                         f"{weeks} weeks of the stock's own returns against "
+                         f"{config.BENCHMARK} (Yahoo's would use 5 years of monthly returns).")
+            beta, sources["beta"] = measured, f"measured, {weeks} weeks vs {config.BENCHMARK}"
+        else:
+            notes.append(f"WARNING: no usable beta from Yahoo ({beta}) and under "
+                         f"{config.BETA_MIN_WEEKS} weeks of price history to measure one; "
+                         "used 1.0 (market average). If the stock is more volatile than the "
+                         "market, this overstates its value, possibly by a lot.")
+            beta = 1.0
 
     latest_interest = float(core["interest"].iloc[-1])
     cost_of_debt = latest_interest / debt if debt > 0 else 0.0
@@ -318,6 +332,26 @@ YAHOO_COMPS_FIELDS = ["ebitda", "trailingEps", "enterpriseValue", "marketCap",
 # Yahoo industries treated as banks/lenders/insurers for stocks outside the
 # screener's universe (inside it, the screener's GICS rules in config.py win).
 YAHOO_FINANCIAL_INDUSTRIES = {"Credit Services", "Mortgage Finance", "Capital Markets"}
+
+
+def measure_beta(ticker: str) -> tuple[float | None, int]:
+    """Beta from up to 5 years of weekly returns against the benchmark.
+
+    Weekly rather than monthly because the stocks that need this are the
+    recently listed ones: 2 years gives about 100 weekly returns but only 24
+    monthly ones. Returns (beta, weeks used), or (None, weeks) when there are
+    fewer than BETA_MIN_WEEKS returns, too few to measure anything.
+    """
+    try:
+        px = yf.download([ticker, config.BENCHMARK], period="5y", interval="1wk",
+                         auto_adjust=True, progress=False)["Close"]
+        r = px[[ticker, config.BENCHMARK]].pct_change().dropna()
+    except Exception:
+        return None, 0
+    if len(r) < config.BETA_MIN_WEEKS:
+        return None, len(r)
+    b = r[ticker].cov(r[config.BENCHMARK]) / r[config.BENCHMARK].var()
+    return float(b), len(r)
 
 
 def _profile(ticker: str, info: dict) -> tuple[dict, int | None]:
