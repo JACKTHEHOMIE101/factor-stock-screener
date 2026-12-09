@@ -9,7 +9,8 @@ discounted back to today, because a dollar in five years is worth less than a
 dollar now. The steps:
 
   1. History     4 years of revenue and cash flow from the SEC 10-K filings
-                 (sec.py), with Yahoo only filling gaps; price and beta from Yahoo
+                 (sec.py), the newest being the last 12 months when a 10-Q is
+                 newer, with Yahoo only filling gaps; price and beta from Yahoo
   2. Free cash   unlevered FCF = operating cash flow - capital spending
                  + after-tax interest - stock-based compensation. "Unlevered" means the cash available to
                  ALL investors (lenders and shareholders) before debt payments.
@@ -75,6 +76,7 @@ class Inputs:
     notes: list = field(default_factory=list)   # every assumption we had to make
     sources: dict = field(default_factory=dict)  # item -> where its number came from
     yahoo: dict = field(default_factory=dict)    # Yahoo's LTM figures, for comps
+    ttm_end: str | None = None   # set when the last history column is trailing 12 months
 
 
 # ---------------------------------------------------------------------------
@@ -153,9 +155,12 @@ def get_inputs(ticker: str) -> Inputs:
     yahoo_hist, yahoo_bs, yahoo_bs_date = _yahoo_statements(t)
 
     # --- Statements: SEC filings first, Yahoo only to fill gaps -------------
+    facts, tags = None, {}
     try:
         facts = sec.get_facts(ticker)
-        sec_hist, tags = sec.annual_history(facts)
+        # One extra year: the one the trailing-12-months column overlaps is
+        # dropped below, and the model still wants 4 points of history.
+        sec_hist, tags = sec.annual_history(facts, n_years=config.DCF_HISTORY_YEARS + 1)
         hist = pd.DataFrame({k: v for k, v in sec_hist.items() if k != "years"},
                             index=pd.to_datetime(sec_hist["years"]), dtype=float)
         for item in hist.columns:
@@ -207,6 +212,26 @@ def get_inputs(ticker: str) -> Inputs:
     # yfinance often adds a 5th, completely empty year. That isn't missing
     # data, it's no data, so drop it quietly. Partial years are reported.
     hist = hist.dropna(how="all")
+
+    # Trailing twelve months: the latest 10-K can be up to a year old (a
+    # December run of a calendar-year company misses Jan-Sep). International
+    # Seaways' 2025 10-K showed $843M of revenue; the 12 months to Sep 2026
+    # had $1,544M. So when a 10-Q is newer, add a TTM column and drop the
+    # annual year it overlaps, so no month is counted twice.
+    ttm_end = None
+    if facts is not None:
+        ttm_row, ttm_end, ttm_src, ttm_notes = _ttm_row(facts, tags, t)
+        notes += ttm_notes
+        if ttm_row is not None:
+            keep = hist.index <= pd.Timestamp(ttm_end) - pd.Timedelta(days=355)
+            dropped_fy = [d.strftime("%Y-%m-%d") for d in hist.index[~keep]]
+            hist = pd.concat([hist[keep], pd.DataFrame(ttm_row, index=[pd.Timestamp(ttm_end)])])
+            for item, src in ttm_src.items():
+                sources[item] = f"{sources.get(item, '')}; TTM from {src}".lstrip("; ")
+            notes.append(f"Latest column is the 12 months to {ttm_end} (last 10-K + 10-Q "
+                         f"year to date - the same months a year earlier); fiscal year "
+                         f"{', '.join(dropped_fy) or '-'} dropped because it overlaps.")
+    hist = hist.iloc[-config.DCF_HISTORY_YEARS:]
 
     # Guardrail 2: need complete core data for at least 3 years.
     core = hist.dropna(subset=["revenue", "ocf", "capex"]).copy()
@@ -322,6 +347,7 @@ def get_inputs(ticker: str) -> Inputs:
         tax_rate=float(tax_rate), cost_of_debt=float(cost_of_debt),
         notes=notes, sources=sources,
         yahoo={k: info.get(k) for k in YAHOO_COMPS_FIELDS},
+        ttm_end=ttm_end if ttm_end and core.index[-1] == pd.Timestamp(ttm_end) else None,
     )
 
 
@@ -449,6 +475,74 @@ def _cross_check(hist, balance, sources, yahoo_hist, yahoo_bs) -> list:
     return flags
 
 
+YAHOO_QUARTER_ROWS = {"revenue": "Total Revenue", "ocf": "Operating Cash Flow",
+                      "capex": "Capital Expenditure", "interest": "Interest Expense",
+                      "sbc": "Stock Based Compensation", "tax_provision": "Tax Provision",
+                      "pretax_income": "Pretax Income"}
+
+
+def _ttm_row(facts, tags, t):
+    """The trailing-twelve-months column, in $m with the model's signs.
+
+    Each item comes from the SEC filings (sec.ttm_value) when they reach the
+    same quarter end as revenue, otherwise from the sum of Yahoo's last four
+    quarters ending then (International Seaways files ship purchases under a
+    label the SEC lookup doesn't know). Revenue, operating cash flow and
+    capex must all be found, or there is no TTM column at all: a column
+    mixing this year's revenue with last year's cash flow would be worse than
+    a column that is simply older.
+
+    Returns (row or None, end date, {item: source}, notes).
+    """
+    rev = sec.ttm_value(facts, tags["revenue"]) if "revenue" in tags else None
+    if rev is None:
+        return None, None, {}, []
+    end = rev[0]
+    yq = {}
+    try:
+        yq = pd.concat([t.quarterly_income_stmt, t.quarterly_cashflow])
+    except Exception:
+        yq = pd.DataFrame()
+
+    def from_yahoo(item):
+        name = YAHOO_QUARTER_ROWS[item]
+        if yq is None or len(yq) == 0 or name not in yq.index:
+            return None
+        s = yq.loc[name]
+        s = s[~s.index.duplicated()].dropna().sort_index()
+        s.index = pd.to_datetime(s.index)
+        last4 = s.iloc[-4:]
+        if len(last4) < 4 or abs((last4.index[-1] - pd.Timestamp(end)).days) > 10 \
+                or (last4.index[-1] - last4.index[0]).days > 300:
+            return None
+        return float(last4.sum())
+
+    row, src, notes = {}, {}, []
+    for item in YAHOO_QUARTER_ROWS:
+        v, where = None, None
+        if item in tags:
+            got = sec.ttm_value(facts, tags[item])
+            if got is not None and abs((pd.Timestamp(got[0]) - pd.Timestamp(end)).days) <= 10:
+                v, where = got[1], "SEC 10-K + 10-Q"
+        if v is None:
+            v = from_yahoo(item)
+            where = "Yahoo quarterly" if v is not None else None
+        if v is None:
+            if item in ("revenue", "ocf", "capex"):
+                return None, None, {}, [
+                    f"No trailing-12-months {item} to {end} in the SEC filings or Yahoo; "
+                    "the model uses the last full fiscal year only, which may be months old."]
+            row[item] = np.nan
+            continue
+        v = v / 1e6
+        if item == "capex":
+            v = -abs(v)               # cash spent is negative in this model
+        if item in ("interest", "sbc"):
+            v = abs(v)
+        row[item], src[item] = v, where
+    return row, end, src, notes
+
+
 def _nearest(df: pd.DataFrame, when, tolerance_days=10):
     """The row label in df closest to date `when`, if within a few days.
 
@@ -479,9 +573,21 @@ def unlevered_fcf(i: Inputs) -> list:
             for o, c, r, s in zip(i.ocf, i.capex, i.interest, i.sbc)]
 
 
+def growth_span(i: Inputs) -> float:
+    """Years between the first and last history points. Whole years between
+    fiscal year ends; with a trailing-12-months column, the gap from the last
+    fiscal year end to it counts at its real length (Dec 2024 to Sep 2026 is
+    1.75 years, not 1). Rounded to 2 decimals so Excel uses the same number."""
+    n = len(i.revenue) - 1
+    if i.ttm_end:
+        gap = (pd.Timestamp(i.years[-1]) - pd.Timestamp(i.years[-2])).days / 365.25
+        n = (n - 1) + gap
+    return round(n, 2)
+
+
 def start_growth(i: Inputs) -> float:
     """Average yearly revenue growth over the history (compound), capped."""
-    n = len(i.revenue) - 1
+    n = growth_span(i)
     cagr = (i.revenue[-1] / i.revenue[0]) ** (1 / n) - 1
     return max(config.MIN_START_GROWTH, min(config.MAX_START_GROWTH, cagr))
 
@@ -644,6 +750,7 @@ def run_dcf(i: Inputs, scenario: str = "Base") -> dict:
             "upside": per_share / i.price - 1, "tv_share": pv_tv / ev,
             "scenario": scenario,
             "start_growth": start_growth(i) + sc["growth_shift"], "fcf_margin": margin,
+            "growth_span": growth_span(i),
             "recent_margin": recent_margin(i),
             "terminal_margin": m_end * sc["margin_scale"],
             "implied_growth": implied_growth(i, w["wacc"], g, scenario),
@@ -662,10 +769,11 @@ def print_summary(i: Inputs, r: dict):
     rank = f"screener rank {i.rank}" if i.rank else "not ranked by the screener"
     print(f"\nDCF: {i.ticker}  {i.name}  ({i.sector}; {rank})")
     print("All $ figures in millions except per-share. For research and learning only.\n")
-    print(f"History ({i.years[0][:4]}-{i.years[-1][:4]}): revenue "
+    span = f"{i.years[0][:4]} to 12m ending {i.years[-1][:7]}" if i.ttm_end         else f"{i.years[0][:4]}-{i.years[-1][:4]}"
+    print(f"History ({span}): revenue "
           f"${i.revenue[0]:,.0f} -> ${i.revenue[-1]:,.0f}; "
           f"unlevered FCF {', '.join(f'${f:,.0f}' for f in r['hist_fcf'])}")
-    print(f"  Starting growth {r['start_growth']:+.1%} (3-yr average, capped) fading "
+    print(f"  Starting growth {r['start_growth']:+.1%} ({r['growth_span']:g}-yr average, capped) fading "
           f"to {config.TERMINAL_GROWTH:.1%} over {config.DCF_YEARS} years")
     print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
           f"moving to {r['terminal_margin']:.1%} ({config.MARGIN_REVERSION:.0%} of the way "

@@ -79,8 +79,9 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     first, last = hc[0], hc[-1]
     header(5, "HISTORY ($m)")
     ws.cell(6, 1, "Fiscal year ending").font = BOLD
+    ttm = getattr(i, "ttm_end", None)
     for k, y in enumerate(i.years):
-        ws.cell(6, 2 + k, y).font = BOLD
+        ws.cell(6, 2 + k, f"12m to {y}" if ttm and k == n_hist - 1 else y).font = BOLD
         ws.cell(6, 2 + k).alignment = Alignment(horizontal="right")
     rows = {"Revenue": (7, i.revenue), "Operating cash flow": (8, i.ocf),
             "Capital spending": (9, i.capex), "Interest expense": (10, i.interest),
@@ -156,11 +157,11 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     ws["G16"] = "Pick one in E16"
     ws["G16"].font = Font(italic=True, color="595959")
 
-    n_span = n_hist - 1
+    n_span = r.get("growth_span", n_hist - 1)   # real years; a TTM column isn't 1 yr after the last FY
     put(27, "Starting revenue growth",
         f"=MAX({config.MIN_START_GROWTH},MIN({config.MAX_START_GROWTH},"
         f"({last}7/{first}7)^(1/{n_span})-1))+{pick('E')}", PCT, False,
-        f"{n_span}-yr compound growth, capped at {config.MIN_START_GROWTH:.0%} to "
+        f"{n_span:g}-yr compound growth, capped at {config.MIN_START_GROWTH:.0%} to "
         f"{config.MAX_START_GROWTH:.0%}, plus the scenario's shift. Type a number to override.")
     k = config.RECENT_MARGIN_YEARS
     r0 = hc[-k]

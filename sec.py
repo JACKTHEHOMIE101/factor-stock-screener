@@ -172,6 +172,44 @@ def _annual_series(facts, tag) -> dict:
     return {end: f["val"] for end, f in out.items()}
 
 
+def ttm_value(facts, tag):
+    """Trailing twelve months for one item, from the latest 10-K and 10-Q.
+
+        TTM = last full year + this year so far - the same months a year ago
+
+    10-Qs report year-to-date figures (cash flow always, income statement as
+    well), and each one repeats the prior year's same months for comparison,
+    so all three pieces are in the filings. Returns (period end, value in
+    dollars), or None when there is no 10-Q after the latest 10-K or a piece
+    is missing.
+    """
+    annual = _annual_series(facts, tag)
+    if not annual:
+        return None
+    fy_end = max(annual)
+    rows = [f for f in _facts_for(facts, tag) if "start" in f]
+    # This year so far: starts the day after the fiscal year ended.
+    ytd = [f for f in rows
+           if abs((date.fromisoformat(f["start"]) - date.fromisoformat(fy_end)).days - 1) <= 7
+           and f["end"] > fy_end]
+    if not ytd:
+        return None
+    cur = max(ytd, key=lambda f: (f["end"], f["filed"]))
+    length = (date.fromisoformat(cur["end"]) - date.fromisoformat(cur["start"])).days
+    if length > 350:          # a full year, i.e. a 10-K not yet in the annual series
+        return None
+    # The same months a year earlier (52/53-week years shift dates a few days).
+    year_ago = date.fromisoformat(cur["end"]) - timedelta(days=364)
+    prior = [f for f in rows
+             if abs((date.fromisoformat(f["end"]) - year_ago).days) <= 10
+             and abs((date.fromisoformat(f["end"]) - date.fromisoformat(f["start"])).days
+                     - length) <= 10]
+    if not prior:
+        return None
+    p = max(prior, key=lambda f: f["filed"])
+    return cur["end"], annual[fy_end] + cur["val"] - p["val"]
+
+
 def annual_history(facts, n_years=4) -> tuple[dict, dict]:
     """The last n fiscal years of each income/cash-flow item, in $ millions.
 

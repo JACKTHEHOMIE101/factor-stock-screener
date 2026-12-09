@@ -4,4 +4,5 @@ date,ticker,name,sector,price,bear,base,bull,upside_base,wacc,start_growth,impli
 2026-12-08,MSI,Motorola Solutions,Information Technology,553.33,189.0,285.14,412.76,-0.4847,0.0829,0.0863,0.231,368,SEC,Not checked
 2026-12-08,ABBV,AbbVie,Health Care,290.91,177.0,270.1,395.76,-0.0715,0.0649,0.0175,0.0322,16,SEC,OK
 2026-12-09,MU,Micron Technology,Information Technology,739.08,556.46,725.76,943.96,-0.018,0.1357,0.2,0.2054,3,SEC,OK
-2026-12-09,SNDK,Sandisk,Information Technology,93.42,84.07,108.57,139.98,0.1622,0.1471,0.2,0.1549,1,SEC,OK
+2026-12-09,INSW,"International Seaways, Inc.",Energy,104.77,264.14,372.43,515.44,2.5547,0.0755,0.1672,-0.118,2,SEC,OK
+2026-12-09,SNDK,Sandisk,Information Technology,93.42,140.53,182.94,237.39,0.9583,0.1471,0.2,0.005,1,SEC,OK

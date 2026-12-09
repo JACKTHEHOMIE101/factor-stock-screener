@@ -220,6 +220,9 @@ TRACKER_MIN_CALLS = 10
 # the whole period, so a company growing 15% today isn't forced down to GDP
 # growth within five years. Banks use 10 years for growing companies.
 DCF_YEARS = 10
+# Points of history the DCF works from. When a 10-Q is newer than the last
+# 10-K, the newest point is the trailing 12 months (dcf._ttm_row).
+DCF_HISTORY_YEARS = 4
 # Extra return investors demand for owning stocks instead of Treasuries.
 # Damodaran's implied premium for the S&P 500 (the return built into today's
 # prices, not a historical average): 4.23% on 1 Jan 2026, 4.42% on 1 Jul 2026
