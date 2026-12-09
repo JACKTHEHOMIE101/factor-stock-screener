@@ -101,9 +101,9 @@ The scores run on Yahoo's ratios, because no free source has SEC-quality ratios 
 
 The fourth quarter is not filed on its own, so it is worked out as the full year minus the first nine months, both as first reported. Growth comparisons that would rest on such a worked-out quarter are skipped, and so is any SEC figure whose latest quarter is more than 200 days old (`SEC_MAX_QUARTER_AGE_DAYS`).
 
-**A flag changes no score.** It labels the stock "⚠ check filing" in the dashboard, with both numbers side by side, meaning: read the 10-Q before trusting this metric. On the 1,500-stock run (December 2026), 74 of the top 100 agreed, 10 were flagged and 16 could not be checked. Typical reasons for a flag: Liquidia (#15) shows a 47% operating margin on Yahoo while its latest 10-Q reports a $264M operating loss; hotel companies (Marriott, Hilton) report much lower margins to the SEC because their revenue includes reimbursed costs.
+**A flag changes no score.** It labels the stock "⚠ check filing" in the dashboard, with both numbers side by side, meaning: read the 10-Q before trusting this metric. On the 1,500-stock run (December 9, 2026), 89 of the top 100 agreed, 10 were flagged and 1 could not be checked. Typical reasons for a flag: Liquidia (#15) shows a 47% operating margin on Yahoo while its latest 10-Q reports a $264M operating loss; hotel companies such as Marriott report much lower margins to the SEC because their revenue includes reimbursed costs.
 
-Stocks that can't be checked have no SEC ID on file (most S&P 400 names, see `SEC_USER_AGENT` below).
+A stock can't be checked when it has no SEC ID on file (most S&P 400 names, unless `SEC_USER_AGENT` is set: see below) or when its filings don't report the figures in a comparable form (Cinemark on the December 9 run). With `SEC_USER_AGENT` unset, the same run left 16 of the top 100 unchecked.
 
 ## DCF valuation (Phase 5)
 
