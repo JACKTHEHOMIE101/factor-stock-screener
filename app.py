@@ -76,6 +76,11 @@ ranked = ranked.sort_values("Composite", ascending=False)
 ranked["rank"] = range(1, len(ranked) + 1)
 ranked["Default rank"] = scores["rank"]
 ranked["Change"] = ranked["Default rank"] - ranked["rank"]
+# SEC cross-check label (older results files don't have the column)
+ICON = {"OK": "✓ agrees", "FLAG": "⚠ check filing", "Not checked": "–"}
+if "sec_check" not in ranked:
+    ranked["sec_check"], ranked["sec_detail"] = "Not checked", "run main.py again"
+ranked["SEC"] = ranked["sec_check"].map(ICON).fillna("–")
 view = ranked[ranked["sector"].isin(chosen)]
 
 # ---------------------------------------------------------------------------
@@ -85,17 +90,22 @@ st.title(f"Factor Equity Screener: {config.UNIVERSE_LABEL}")
 st.caption(f"Data as of {as_of} · Source: Yahoo Finance via yfinance · "
            "For research and learning only. Not investment advice.")
 
-c1, c2, c3 = st.columns(3)
+c1, c2, c3, c4 = st.columns(4)
 c1.metric("Stocks scored", len(scores))
 c2.metric("Excluded", len(excluded))
 c3.metric("Showing", len(view))
+n_flag = int((scores.get("sec_check") == "FLAG").sum()) if "sec_check" in scores else 0
+c4.metric("SEC flags", n_flag,
+          help=f"The top {config.SEC_CHECK_TOP_N} stocks (default weights) are checked "
+               "against their own latest 10-K/10-Q. A flag means Yahoo's number and "
+               "the filing disagree: read the filing before trusting that metric.")
 
 st.subheader("Rankings")
 st.caption("Scores are sector-relative: 0 = sector average, +1 = one standard "
            "deviation better than sector peers. Click a column header to sort. "
            "Click a row to see that stock against its sector.")
 
-table = view[["rank", "Change", "name", "sector"] + config.FACTORS + ["Composite"]]
+table = view[["rank", "Change", "name", "sector"] + config.FACTORS + ["Composite", "SEC"]]
 event = st.dataframe(
     table,
     width="stretch",
@@ -111,6 +121,10 @@ event = st.dataframe(
         "sector": "Sector",
         **{c: st.column_config.NumberColumn(c, format="%+.2f")
            for c in config.FACTORS + ["Composite"]},
+        "SEC": st.column_config.TextColumn(
+            "SEC check", width="small",
+            help=f"Top {config.SEC_CHECK_TOP_N} only. ✓ = Yahoo agrees with the latest "
+                 "SEC filing; ⚠ = they disagree, see the stock's detail; – = not checked."),
     },
 )
 
@@ -131,6 +145,23 @@ else:
     st.caption(f"{sector} · {stock['sub_industry']}"
                + (" · scored as a bank/insurer" if stock["is_financial"] else "")
                + f" · rank {int(s['rank'])} of {len(ranked)}")
+
+    # SEC cross-check result for this stock
+    chk, detail = s["sec_check"], str(s.get("sec_detail") or "")
+    through = s.get("sec_through")
+    when = f" (filings through {through})" if isinstance(through, str) else ""
+    NL = chr(10)
+    parts = NL.join(f"- {d}" for d in detail.split("; ") if d)
+    if chk == "FLAG":
+        st.warning(f"**SEC cross-check: Yahoo and the company's filings disagree**{when}. "
+                   "Yahoo may leave out a one-time charge or gain, or be a quarter "
+                   "behind. Read the 10-Q before relying on these metrics."
+                   + NL + NL + parts)
+    elif chk == "OK":
+        st.success(f"**SEC cross-check: Yahoo agrees with the filings**{when}"
+                   + NL + NL + parts)
+    else:
+        st.caption(f"SEC cross-check: not checked ({detail}).")
 
     cols = st.columns(5)
     for col, f in zip(cols, config.FACTORS + ["Composite"]):

@@ -86,7 +86,24 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
 4. **Composite score.** A weighted average of the four factor scores. The weights are in `config.py` and start equal at 25% each.
 5. **Rank.** 1 is the best composite score.
 
-Ranked results are saved in `data/cache/scores.csv`. `SPOT_CHECK.md` compares 3 stocks against the Yahoo Finance website.
+Ranked results are saved in `data/cache/scores_<universe>.csv`. `SPOT_CHECK.md` compares 3 stocks against the Yahoo Finance website.
+
+### SEC cross-check of the top 100 (`sec_check.py`)
+
+The scores run on Yahoo's ratios, because no free source has SEC-quality ratios for 1,500 companies at once. Yahoo is usually right, but it can be a quarter behind, or leave out a one-time charge or gain that the filing includes. So after ranking, the top 100 (`SEC_CHECK_TOP_N`) are checked against each company's own latest 10-K and 10-Q:
+
+| Metric | SEC version | Flagged when they differ by more than |
+|---|---|---|
+| P/E | price ÷ diluted EPS over the last 4 quarters (adjusted for later stock splits) | 25% (`SEC_PE_TOLERANCE`) |
+| Operating margin | operating income ÷ revenue, last 4 quarters **and** latest quarter | 10 points from both (`SEC_MARGIN_TOLERANCE`) |
+| Revenue growth | latest quarter vs. the same quarter a year earlier | 10 points (`SEC_GROWTH_TOLERANCE`) |
+| Earnings growth | latest quarter's diluted EPS vs. a year earlier | 10 points |
+
+The fourth quarter is not filed on its own, so it is worked out as the full year minus the first nine months, both as first reported. Growth comparisons that would rest on such a worked-out quarter are skipped, and so is any SEC figure whose latest quarter is more than 200 days old (`SEC_MAX_QUARTER_AGE_DAYS`).
+
+**A flag changes no score.** It labels the stock "⚠ check filing" in the dashboard, with both numbers side by side, meaning: read the 10-Q before trusting this metric. On the 1,500-stock run (December 2026), 74 of the top 100 agreed, 10 were flagged and 16 could not be checked. Typical reasons for a flag: Liquidia (#15) shows a 47% operating margin on Yahoo while its latest 10-Q reports a $264M operating loss; hotel companies (Marriott, Hilton) report much lower margins to the SEC because their revenue includes reimbursed costs.
+
+Stocks that can't be checked have no SEC ID on file (most S&P 400 names, see `SEC_USER_AGENT` below).
 
 ## DCF valuation (Phase 5)
 
@@ -209,7 +226,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 
 ## Known limitations
 
-- **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings in the DCF, but not audited line by line.
+- **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings for the DCF and for the top 100 ranked stocks (see SEC cross-check), but not for every stock.
 - **Growth is one quarter against the same quarter last year.** The ±100% cap stops the absurd cases, but a bounce-back quarter still scores well.
 - **Cyclical peaks rank high.** Memory-chip makers (Sandisk, Micron) sit near the top at peak earnings: cheap on today's profits, which may not last. A value trap the screener can't see.
 - **REITs are judged on ordinary earnings.** Real estate trusts are normally valued on funds from operations (FFO), because depreciation and one-off property sales distort their earnings. In the 1,500-stock run, a small healthcare REIT (LTC Properties) ranks #1 on a P/E of 4.5 and 69% revenue growth, most likely a one-time gain. Treat high-ranked REITs with suspicion.
@@ -228,6 +245,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | `export_excel.py` | Builds the formatted four-sheet Excel workbook |
 | `dcf.py` | DCF: pulls statements, runs the model, applies guardrails |
 | `sec.py` | Reads official reported financials from SEC EDGAR for the DCF |
+| `sec_check.py` | Compares the top 100's Yahoo metrics with their latest SEC filings and flags disagreements |
 | `dcf_excel.py` | Writes the formula-driven Excel model (DCF, comps, football field) |
 | `comps.py` | Picks peer companies and values the stock on their multiples |
 | `football.py` | Draws the football field chart |

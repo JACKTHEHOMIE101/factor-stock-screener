@@ -14,6 +14,7 @@ import pandas as pd
 import config
 import data
 import export_excel
+import sec_check
 import scoring
 from universe import get_universe
 
@@ -113,6 +114,17 @@ def run():
             print(f"  {r['ticker']:<6} {r['sector']:<24} {r['reason']}")
         exclusions = pd.concat([exclusions, extra], ignore_index=True)
         exclusions.to_csv(config.EXCLUSIONS_FILE, index=False)
+
+    # --- SEC cross-check of the top-ranked stocks -------------------------
+    print()
+    print(f"Checking the top {config.SEC_CHECK_TOP_N} against their SEC filings...")
+    ranked = sec_check.add_checks(ranked, df)
+    flagged = ranked[ranked["sec_check"] == "FLAG"]
+    print(f"  {len(flagged)} flagged, "
+          f"{(ranked['sec_check'] == 'OK').sum()} agree, "
+          f"{(ranked.nsmallest(config.SEC_CHECK_TOP_N, 'rank')['sec_check'] == 'Not checked').sum()} could not be checked")
+    for t, r in flagged.sort_values("rank").iterrows():
+        print(f"  #{int(r['rank']):<4} {t:<6} {r['sec_detail'].split('; ')[0]}")
 
     ranked["as_of"] = as_of
     ranked.to_csv(config.SCORES_FILE)

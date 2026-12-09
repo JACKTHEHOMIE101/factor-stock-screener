@@ -173,6 +173,21 @@ MIN_SECTOR_PEERS = 5
 TOP_N_PRINT = 25
 
 # ---------------------------------------------------------------------------
+# SEC cross-check (sec_check.py)
+# ---------------------------------------------------------------------------
+# Yahoo's ratios are free and usually right, but they can lag a quarter or
+# leave out one-time charges. The highest-ranked stocks are the ones people
+# look at, so each of them is compared with its own latest SEC filings and
+# flagged where the two disagree by more than these amounts.
+SEC_CHECK_TOP_N = 100            # stocks checked, by default rank
+SEC_PE_TOLERANCE = 0.25          # P/E: relative gap (Yahoo 20x vs SEC 26x = 30%)
+SEC_MARGIN_TOLERANCE = 0.10      # operating margin: 10 percentage points, and it
+                                 # must miss BOTH the 12-month and latest-quarter margin
+SEC_GROWTH_TOLERANCE = 0.10      # revenue / earnings growth: 10 points
+                                 # (both sides capped at GROWTH_CAP first)
+SEC_MAX_QUARTER_AGE_DAYS = 200  # ignore SEC figures whose latest quarter is older
+
+# ---------------------------------------------------------------------------
 # DCF (Phase 5)
 # ---------------------------------------------------------------------------
 DCF_DIR = ROOT / "dcf"
