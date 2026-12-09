@@ -240,6 +240,41 @@ BETA_MIN_WEEKS = 52
 # whose margin has really improved keeps half the improvement.
 RECENT_MARGIN_YEARS = 2
 MARGIN_REVERSION = 0.5
+
+# --- Boom-and-bust (cyclical) companies -------------------------------------
+# Four years of history can sit entirely inside a boom. For cyclical companies
+# the "normal" margin is the average over up to CYCLE_YEARS of 10-K history
+# (Micron's free-cash margin ran from -39% to +44% over 2017-2026), the margin
+# goes ALL the way back to it, within CYCLE_REVERSION_YEARS, and starting
+# growth is the average over that whole span instead of the last 3 years.
+CYCLE_YEARS = 10
+CYCLE_REVERSION_YEARS = 3
+# Cyclical if its industry is below, OR its yearly FCF margin swings a lot:
+# standard deviation at least CYCLE_SWING x the average margin (measured over
+# at least CYCLE_MIN_SWING_YEARS). Micron 2.3, Nucor 0.8, Marathon 0.75;
+# Motorola and Home Depot about 0.15.
+CYCLE_SWING = 0.5
+CYCLE_MIN_SWING_YEARS = 4
+CYCLICAL_SUB_INDUSTRIES = {
+    "Oil & Gas Refining & Marketing", "Oil & Gas Exploration & Production",
+    "Integrated Oil & Gas", "Oil & Gas Drilling", "Oil & Gas Equipment & Services",
+    "Coal & Consumable Fuels", "Marine Transportation", "Steel", "Aluminum",
+    "Copper", "Gold", "Silver", "Diversified Metals & Mining",
+    "Commodity Chemicals", "Diversified Chemicals",
+    "Fertilizers & Agricultural Chemicals", "Paper Products", "Homebuilding",
+    "Passenger Airlines",
+    # Yahoo's names, for stocks outside the screener's universe
+    "Oil & Gas Refining & Marketing", "Oil & Gas E&P", "Oil & Gas Integrated",
+    "Marine Shipping", "Other Industrial Metals & Mining", "Residential Construction",
+    "Chemicals", "Airlines",
+}
+# Needs this many years of its own history for a "normal" margin. With fewer
+# (a recent spin-off), the median of the peers below is used, if listed.
+CYCLE_MIN_YEARS = 6
+# Sandisk was spun out of Western Digital in Feb 2025; Western Digital's own
+# history to 2024 includes the flash business, and Micron is the closest
+# pure memory maker.
+CYCLE_PEERS = {"SNDK": ["MU", "WDC"]}
 # Long-run growth after the projection. Kept at or below long-run nominal GDP
 # growth (~4%): no company can outgrow the whole economy forever.
 TERMINAL_GROWTH = 0.025

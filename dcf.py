@@ -31,7 +31,7 @@ For research and learning only. Not investment advice.
 
 import os
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from io import StringIO
 
 import numpy as np
@@ -77,6 +77,8 @@ class Inputs:
     sources: dict = field(default_factory=dict)  # item -> where its number came from
     yahoo: dict = field(default_factory=dict)    # Yahoo's LTM figures, for comps
     ttm_end: str | None = None   # set when the last history column is trailing 12 months
+    # Boom-and-bust check (see _cycle): long history, whether it's cyclical, why.
+    cycle: dict = field(default_factory=lambda: {"cyclical": False})
 
 
 # ---------------------------------------------------------------------------
@@ -267,6 +269,8 @@ def get_inputs(ticker: str) -> Inputs:
                      f"used {config.FALLBACK_TAX_RATE:.0%} US federal rate.")
         tax_rate = config.FALLBACK_TAX_RATE
 
+    cycle = _cycle(ticker, facts, m["sub_industry"], tax_rate, notes)
+
     price = info.get("currentPrice") or info.get("regularMarketPrice")
     if sec_shares:
         shares, sources["shares"] = sec_shares, f"SEC {shares_src}"
@@ -348,6 +352,7 @@ def get_inputs(ticker: str) -> Inputs:
         notes=notes, sources=sources,
         yahoo={k: info.get(k) for k in YAHOO_COMPS_FIELDS},
         ttm_end=ttm_end if ttm_end and core.index[-1] == pd.Timestamp(ttm_end) else None,
+        cycle=cycle,
     )
 
 
@@ -543,6 +548,83 @@ def _ttm_row(facts, tags, t):
     return row, end, src, notes
 
 
+def _long_history(facts) -> dict | None:
+    """Up to CYCLE_YEARS of complete 10-K years: revenue, OCF, capex, interest,
+    stock pay ($m, model signs). None if there's no SEC data."""
+    try:
+        h, _ = sec.annual_history(facts, n_years=config.CYCLE_YEARS)
+    except sec.SECUnavailable:
+        return None
+    keep = [k for k in range(len(h["years"]))
+            if all(h[c][k] is not None for c in ("revenue", "ocf", "capex"))
+            and h["revenue"][k] > 0]
+    return {"years": [h["years"][k] for k in keep],
+            **{c: [h[c][k] or 0.0 for k in keep]
+               for c in ("revenue", "ocf", "capex", "interest", "sbc")}}
+
+
+def _fcf_list(h: dict, tax_rate: float) -> list:
+    """Unlevered FCF per year, the same formula as unlevered_fcf()."""
+    return [o + c + r * (1 - tax_rate) - s
+            for o, c, r, s in zip(h["ocf"], h["capex"], h["interest"], h["sbc"])]
+
+
+def _swing(h: dict, tax_rate: float) -> float | None:
+    """How much the yearly FCF margin swings: standard deviation / |average|."""
+    m = pd.Series(_fcf_list(h, tax_rate)) / pd.Series(h["revenue"])
+    if len(m) < config.CYCLE_MIN_SWING_YEARS or m.mean() == 0:
+        return None
+    return float(m.std() / abs(m.mean()))
+
+
+def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
+    """Is this a boom-and-bust company, and what is its 'normal' margin?
+
+    Cyclical if its industry is in CYCLICAL_SUB_INDUSTRIES or its margin
+    swings by CYCLE_SWING or more. The normal margin is then the average over
+    its own long history (needs CYCLE_MIN_YEARS), or failing that the median
+    of CYCLE_PEERS' long-run margins. Without either, it stays on the usual
+    method with a warning.
+    """
+    h = _long_history(facts) if facts is not None else None
+    swing = _swing(h, tax_rate) if h else None
+    reasons = []
+    if sub_industry in config.CYCLICAL_SUB_INDUSTRIES:
+        reasons.append(f"industry ({sub_industry})")
+    if swing is not None and swing >= config.CYCLE_SWING:
+        reasons.append(f"its free-cash margin swings a lot ({swing:.1f}x its average, "
+                       f"over {len(h['years'])} years)")
+    out = {"cyclical": False, "swing": swing, "history": h, "peers": None,
+           "why": " and ".join(reasons)}
+    if not reasons:
+        return out
+    if h and len(h["years"]) >= config.CYCLE_MIN_YEARS:
+        out["cyclical"] = True
+        return out
+    peers = {}
+    for p in config.CYCLE_PEERS.get(ticker, []):
+        try:
+            ph = _long_history(sec.get_facts(p))
+        except sec.SECUnavailable:
+            ph = None
+        if ph and len(ph["years"]) >= config.CYCLE_MIN_YEARS:
+            # Peer FCF uses this company's tax rate: close enough for an
+            # average margin, and it keeps the Excel check simple.
+            peers[p] = {"margin": sum(_fcf_list(ph, tax_rate)) / sum(ph["revenue"]),
+                        "years": f"{ph['years'][0][:4]}-{ph['years'][-1][:4]}"}
+    if peers:
+        out["cyclical"], out["peers"] = True, peers
+        notes.append(f"Boom-and-bust business, but only {len(h['years']) if h else 0} "
+                     f"years of its own history: the normal margin is the median of "
+                     f"{', '.join(peers)}'s long-run margins.")
+    else:
+        notes.append(f"WARNING: looks like a boom-and-bust business ({out['why']}) but "
+                     f"has under {config.CYCLE_MIN_YEARS} years of history and no peers "
+                     "listed in CYCLE_PEERS, so the value assumes today's margins "
+                     "mostly last. Treat it as an upper bound.")
+    return out
+
+
 def _nearest(df: pd.DataFrame, when, tolerance_days=10):
     """The row label in df closest to date `when`, if within a few days.
 
@@ -585,10 +667,33 @@ def growth_span(i: Inputs) -> float:
     return round(n, 2)
 
 
+def is_cyclical(i: Inputs) -> bool:
+    return bool(i.cycle.get("cyclical"))
+
+
+def _own_cycle(i: Inputs) -> bool:
+    """Cyclical, with a normal margin from its own long history (not peers)."""
+    return is_cyclical(i) and not i.cycle.get("peers")
+
+
+def cycle_growth_span(i: Inputs) -> float:
+    """Years from the first long-history year to the latest point."""
+    first = pd.Timestamp(i.cycle["history"]["years"][0])
+    return round((pd.Timestamp(i.years[-1]) - first).days / 365.25, 2)
+
+
 def start_growth(i: Inputs) -> float:
-    """Average yearly revenue growth over the history (compound), capped."""
+    """Average yearly revenue growth over the history (compound), capped.
+
+    For a cyclical company with its own long history, the lower of that and
+    the average over the whole cycle (up to 10 years): the last 3 years can be
+    all boom, and the long span can include an acquisition (Marathon bought
+    Andeavor in late 2018, which reads as 9.6% a year of 'growth')."""
     n = growth_span(i)
     cagr = (i.revenue[-1] / i.revenue[0]) ** (1 / n) - 1
+    if _own_cycle(i):
+        long = (i.revenue[-1] / i.cycle["history"]["revenue"][0]) ** (1 / cycle_growth_span(i)) - 1
+        cagr = min(cagr, long)
     return max(config.MIN_START_GROWTH, min(config.MAX_START_GROWTH, cagr))
 
 
@@ -597,8 +702,14 @@ def fcf_margin(i: Inputs) -> float:
 
     Averaging over the whole history matters most for cyclical companies: a
     refiner or chipmaker at peak margins would otherwise be valued as if the
-    peak lasted forever.
+    peak lasted forever. For a cyclical company the average runs over the
+    long history (up to 10 years), or is the peers' median (see _cycle).
     """
+    if is_cyclical(i):
+        if i.cycle.get("peers"):
+            return float(np.median([p["margin"] for p in i.cycle["peers"].values()]))
+        h = i.cycle["history"]
+        return sum(_fcf_list(h, i.tax_rate)) / sum(h["revenue"])
     return sum(unlevered_fcf(i)) / sum(i.revenue)
 
 
@@ -614,7 +725,18 @@ def terminal_margin(i: Inputs) -> float:
     Recent margin moved MARGIN_REVERSION of the way back to the long-run one.
     """
     m0, m_long = recent_margin(i), fcf_margin(i)
-    return m0 + (m_long - m0) * config.MARGIN_REVERSION
+    return m0 + (m_long - m0) * margin_reversion(i)
+
+
+def margin_reversion(i: Inputs) -> float:
+    """Share of the gap to the normal margin closed: all of it for cyclicals."""
+    return 1.0 if is_cyclical(i) else config.MARGIN_REVERSION
+
+
+def reversion_years(i: Inputs) -> int:
+    """Years until the terminal margin is reached: fast for cyclicals (a boom
+    rarely outlasts a few years), the whole projection otherwise."""
+    return config.CYCLE_REVERSION_YEARS if is_cyclical(i) else config.DCF_YEARS - 1
 
 
 def adjusted_beta(i: Inputs) -> float:
@@ -653,7 +775,7 @@ def project(i: Inputs, g_terminal: float, g0: float | None = None,
     for year in range(1, n + 1):
         step = (year - 1) / (n - 1)
         g = g0 + (g_terminal - g0) * step
-        margin = m0 + (m_end - m0) * step
+        margin = m0 + (m_end - m0) * min(1.0, (year - 1) / reversion_years(i))
         rev = rev * (1 + g)
         rows.append({"year": year, "growth": g, "revenue": rev,
                      "margin": margin, "fcf": rev * margin})
@@ -751,6 +873,14 @@ def run_dcf(i: Inputs, scenario: str = "Base") -> dict:
             "scenario": scenario,
             "start_growth": start_growth(i) + sc["growth_shift"], "fcf_margin": margin,
             "growth_span": growth_span(i),
+            "cycle_growth_span": cycle_growth_span(i) if _own_cycle(i) else None,
+            "cyclical": is_cyclical(i), "margin_reversion": margin_reversion(i),
+            "reversion_years": reversion_years(i),
+            # What it's worth if today's margins mostly last (the usual method).
+            "boom_per_share": (value_per_share(
+                replace(i, cycle={"cyclical": False}),
+                project(replace(i, cycle={"cyclical": False}), g, scenario=scenario),
+                w["wacc"], g) if is_cyclical(i) else None),
             "recent_margin": recent_margin(i),
             "terminal_margin": m_end * sc["margin_scale"],
             "implied_growth": implied_growth(i, w["wacc"], g, scenario),
@@ -769,15 +899,28 @@ def print_summary(i: Inputs, r: dict):
     rank = f"screener rank {i.rank}" if i.rank else "not ranked by the screener"
     print(f"\nDCF: {i.ticker}  {i.name}  ({i.sector}; {rank})")
     print("All $ figures in millions except per-share. For research and learning only.\n")
-    span = f"{i.years[0][:4]} to 12m ending {i.years[-1][:7]}" if i.ttm_end         else f"{i.years[0][:4]}-{i.years[-1][:4]}"
+    span = (f"{i.years[0][:4]} to 12m ending {i.years[-1][:7]}" if i.ttm_end
+            else f"{i.years[0][:4]}-{i.years[-1][:4]}")
     print(f"History ({span}): revenue "
           f"${i.revenue[0]:,.0f} -> ${i.revenue[-1]:,.0f}; "
           f"unlevered FCF {', '.join(f'${f:,.0f}' for f in r['hist_fcf'])}")
-    print(f"  Starting growth {r['start_growth']:+.1%} ({r['growth_span']:g}-yr average, capped) fading "
+    basis = (f"lower of the {r['growth_span']:g}-yr and {r['cycle_growth_span']:g}-yr averages"
+             if r["cycle_growth_span"] else f"{r['growth_span']:g}-yr average")
+    print(f"  Starting growth {r['start_growth']:+.1%} ({basis}, capped) fading "
           f"to {config.TERMINAL_GROWTH:.1%} over {config.DCF_YEARS} years")
-    print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
-          f"moving to {r['terminal_margin']:.1%} ({config.MARGIN_REVERSION:.0%} of the way "
-          f"back to the {r['fcf_margin']:.1%} all-year average)")
+    if r["cyclical"]:
+        c = i.cycle
+        src = (f"median of {', '.join(f'{p} {v['margin']:.1%} ({v['years']})' for p, v in c['peers'].items())}"
+               if c.get("peers") else
+               f"{c['history']['years'][0][:4]}-{c['history']['years'][-1][:4]} average")
+        print(f"  BOOM-AND-BUST: {c['why']}. Valued at a normal margin, not today's.")
+        print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
+              f"moving to the normal {r['terminal_margin']:.1%} within "
+              f"{r['reversion_years']} years ({src})")
+    else:
+        print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
+              f"moving to {r['terminal_margin']:.1%} ({config.MARGIN_REVERSION:.0%} of the way "
+              f"back to the {r['fcf_margin']:.1%} all-year average)")
     print(f"WACC {w['wacc']:.2%} = {w['weight_equity']:.0%} equity at "
           f"{w['cost_equity']:.2%} + {1 - w['weight_equity']:.0%} debt at "
           f"{w['after_tax_debt']:.2%} after tax")
@@ -790,6 +933,10 @@ def print_summary(i: Inputs, r: dict):
     print(f"= Equity value     ${r['equity']:>12,.0f}")
     print(f"\nValue per share  ${r['per_share']:,.2f}   vs price ${i.price:,.2f}   "
           f"-> {r['upside']:+.0%}")
+    if r["boom_per_share"] is not None:
+        b = r["boom_per_share"]
+        print(f"  If today's margins mostly last (the usual method): ${b:,.2f} "
+              f"({b / i.price - 1:+.0%}). The value above assumes a normal cycle.")
     print("Scenarios (value per share): " + "   ".join(
         f"{k} ${v:,.2f} ({v / i.price - 1:+.0%})" for k, v in r["scenarios"].items())
         + f"   [bear/bull = growth {config.SCENARIOS['Bear']['growth_shift']:+.0%} pts, "

@@ -35,6 +35,71 @@ SRC_COL = 3 + config.DCF_YEARS          # M: where each input came from
 NOTE_COL = SRC_COL + 1                  # N: plain-English notes
 
 
+def _cycle_sheet(wb, i) -> dict:
+    """The long history (or peers) behind a boom-and-bust company's normal
+    margin. Returns cell addresses the DCF sheet's formulas point at."""
+    ws = wb.create_sheet("Cycle", 1)
+    ws.column_dimensions["A"].width = 34
+    ws["A1"] = f"{i.name}: is this a boom-and-bust business?"
+    ws["A1"].font = Font(bold=True, size=14)
+    ws["A2"] = (f"Flagged because: {i.cycle['why']}. Its 'normal' margin is taken "
+                "across a full cycle so a boom isn't valued as if it lasts forever.")
+    ws["A2"].font = Font(italic=True, color="595959")
+    peers = i.cycle.get("peers")
+    if peers:
+        ws["A4"], ws["B4"], ws["C4"] = "Peer", "Long-run FCF margin", "Years"
+        for c in ("A4", "B4", "C4"):
+            ws[c].font = BOLD
+        for k, (p, v) in enumerate(peers.items()):
+            ws.cell(5 + k, 1, p)
+            cell = ws.cell(5 + k, 2, v["margin"])
+            cell.number_format, cell.font = PCT, BLUE
+            ws.cell(5 + k, 3, v["years"])
+        last = 4 + len(peers)
+        rr = last + 2
+        ws.cell(rr, 1, "Normal margin (median of peers)").font = BOLD
+        ws.cell(rr, 2, f"=MEDIAN(B5:B{last})").number_format = PCT
+        ws.cell(rr + 1, 1, "Too little of its own history (a recent spin-off), so peers' "
+                "margins stand in. Their FCF uses this company's tax rate.").font = \
+            Font(italic=True, color="595959")
+        return {"normal": f"Cycle!$B${rr}"}
+    h = i.cycle["history"]
+    cols = [col(2 + k) for k in range(len(h["years"]))]
+    ws["A4"] = "Fiscal year ending"
+    ws["A4"].font = BOLD
+    for c, y in zip(cols, h["years"]):
+        ws[f"{c}4"] = y
+        ws[f"{c}4"].font = BOLD
+    for row, label, key in ((5, "Revenue", "revenue"), (6, "Operating cash flow", "ocf"),
+                            (7, "Capital spending", "capex"), (8, "Interest expense", "interest"),
+                            (9, "Stock-based compensation", "sbc")):
+        ws.cell(row, 1, label)
+        for c, v in zip(cols, h[key]):
+            ws[f"{c}{row}"] = v
+            ws[f"{c}{row}"].number_format, ws[f"{c}{row}"].font = M, BLUE
+    ws["A10"], ws["A11"] = "Unlevered free cash flow", "FCF margin"
+    ws["A10"].font = BOLD
+    for c in cols:
+        ws[f"{c}10"] = f"={c}6+{c}7+{c}8*(1-DCF!$B$25)-{c}9"
+        ws[f"{c}10"].number_format, ws[f"{c}10"].font = M, BOLD
+        ws[f"{c}11"] = f"={c}10/{c}5"
+        ws[f"{c}11"].number_format = PCT
+    f, l = cols[0], cols[-1]
+    ws["A13"] = "Normal margin (total FCF / total revenue)"
+    ws["A13"].font = BOLD
+    ws["B13"] = f"=SUM({f}10:{l}10)/SUM({f}5:{l}5)"
+    ws["B13"].number_format = PCT
+    ws["A14"] = "Swing: std. dev. / average margin"
+    ws["B14"] = f"=STDEV({f}11:{l}11)/ABS(AVERAGE({f}11:{l}11))"
+    ws["B14"].number_format = "0.00"
+    ws["C14"] = (f"{config.CYCLE_SWING} or more counts as boom-and-bust "
+                 "(Motorola and Home Depot are about 0.15)")
+    ws["C14"].font = Font(italic=True, color="595959")
+    ws["A15"] = "SEC 10-K figures, $m. Annual years only (no trailing-12-months column)."
+    ws["A15"].font = Font(italic=True, color="595959")
+    return {"normal": "Cycle!$B$13", "rev0": f"Cycle!${f}$5"}
+
+
 def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     """i = dcf.Inputs, r = dcf.run_dcf() result, c = comps.run_comps() result
     (or None), ff_rows/png = football.make() output. Returns the saved path."""
@@ -158,21 +223,44 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     ws["G16"].font = Font(italic=True, color="595959")
 
     n_span = r.get("growth_span", n_hist - 1)   # real years; a TTM column isn't 1 yr after the last FY
+    cyc = r.get("cyclical")
+    own_cyc = cyc and r.get("cycle_growth_span")
+    cyc_cells = _cycle_sheet(wb, i) if cyc else {}
+    hist_g = f"({last}7/{first}7)^(1/{n_span})-1"
+    if own_cyc:
+        long_g = f"({last}7/{cyc_cells['rev0']})^(1/{r['cycle_growth_span']})-1"
+        g_formula, g_desc = f"MIN({hist_g},{long_g})", (
+            f"Boom-and-bust: the lower of {n_span:g}-yr and {r['cycle_growth_span']:g}-yr "
+            "(Cycle sheet) compound growth")
+    else:
+        g_formula, g_desc = hist_g, f"{n_span:g}-yr compound growth"
     put(27, "Starting revenue growth",
         f"=MAX({config.MIN_START_GROWTH},MIN({config.MAX_START_GROWTH},"
-        f"({last}7/{first}7)^(1/{n_span})-1))+{pick('E')}", PCT, False,
-        f"{n_span:g}-yr compound growth, capped at {config.MIN_START_GROWTH:.0%} to "
+        f"{g_formula}))+{pick('E')}", PCT, False,
+        f"{g_desc}, capped at {config.MIN_START_GROWTH:.0%} to "
         f"{config.MAX_START_GROWTH:.0%}, plus the scenario's shift. Type a number to override.")
     k = config.RECENT_MARGIN_YEARS
     r0 = hc[-k]
     put(28, f"Recent FCF margin (last {k} yrs)",
         f"=SUM({r0}12:{last}12)/SUM({r0}7:{last}7)", PCT, False,
         "Where the margin is now: year 1 of the projection starts here")
-    put(29, "Long-run FCF margin (all years)",
-        f"=SUM({first}12:{last}12)/SUM({first}7:{last}7)", PCT, False,
-        "Total FCF / total revenue across all years: smooths out booms and busts")
-    put(30, "Margin reversion by final year", config.MARGIN_REVERSION, '0%', True,
-        "Share of the gap closed: 0% = recent margin forever, 100% = all-year average")
+    if cyc:
+        put(29, "Normal FCF margin (whole cycle)", f"={cyc_cells['normal']}", PCT, False,
+            "Boom-and-bust business: the margin across a full cycle (Cycle sheet), "
+            "not just the last 4 years")
+    else:
+        put(29, "Long-run FCF margin (all years)",
+            f"=SUM({first}12:{last}12)/SUM({first}7:{last}7)", PCT, False,
+            "Total FCF / total revenue across all years: smooths out booms and busts")
+    put(30, "Margin reversion by final year", r.get("margin_reversion", config.MARGIN_REVERSION),
+        '0%', True,
+        "Share of the gap closed: 0% = recent margin forever, 100% = all the way to B29"
+        + (" (100% for boom-and-bust businesses)" if cyc else ""))
+    ws["D22"], ws["E22"] = "Years to reach terminal margin", r.get("reversion_years", n - 1)
+    ws["D22"].font, ws["E22"].font = BOLD, BLUE
+    ws["G22"] = (f"{config.CYCLE_REVERSION_YEARS} for boom-and-bust businesses (a boom "
+                 f"rarely lasts), {n - 1} (the whole projection) otherwise")
+    ws["G22"].font = Font(italic=True, color="595959")
     put(31, "Terminal FCF margin",
         f"=({A['m0']}+({A['m_long']}-{A['m0']})*{A['rev']})*{pick('F')}",
         PCT, False, f"Reached in year {n} and carried forever, times the scenario's "
@@ -216,7 +304,7 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     for c in pc:
         ws[f"{c}43"] = f"={A['g0']}+({A['g']}-{A['g0']})*({c}42-1)/{n - 1}"
         ws[f"{c}44"] = f"={prev}44*(1+{c}43)"
-        ws[f"{c}45"] = f"={A['m0']}+({A['m_end']}-{A['m0']})*({c}42-1)/{n - 1}"
+        ws[f"{c}45"] = f"={A['m0']}+({A['m_end']}-{A['m0']})*MIN(1,({c}42-1)/$E$22)"
         ws[f"{c}46"] = f"={c}44*{c}45"
         ws[f"{c}47"] = f"=1/(1+{wacc})^({c}42-{config.DISCOUNT_SHIFT})"
         ws[f"{c}48"] = f"={c}46*{c}47"
@@ -228,7 +316,7 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     ws.cell(43, note_col, "Fades in a straight line from starting growth (year 1) to "
                           "terminal growth (final year)").font = grey
     ws.cell(45, note_col, "Moves in a straight line from the recent margin to the "
-                          "terminal margin").font = grey
+                          "terminal margin, reached after E22 years").font = grey
     ws.cell(47, note_col, "1 / (1 + WACC) ^ (year - 0.5): what $1 in that year is worth "
                           "today, counted from mid-year (cash arrives through the year)"
             if config.MID_YEAR else

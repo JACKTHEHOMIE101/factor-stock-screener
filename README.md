@@ -157,6 +157,19 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 3. **Projection, 10 years:**
    - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
    - FCF margin starts at the last 2 years' level and moves halfway back to the all-history average by year 10 (`MARGIN_REVERSION`). A cyclical peak is still pulled down; a real improvement keeps half its gain.
+   - **Boom-and-bust businesses are valued at a normal margin.** Four years of history can sit entirely inside a boom. A company counts as cyclical if its industry is on the list in `config.py` (refiners, oil producers, shipping, steel, metals, commodity chemicals, homebuilders, airlines) or its yearly free-cash margin swings by at least half its average over up to 10 years (`CYCLE_SWING`). Micron swings 2.9x, Motorola and Home Depot about 0.15x. For these:
+     - the "normal" margin is the average over up to 10 years of 10-K history (the **Cycle** sheet in Excel), and the margin goes *all* the way there within 3 years (`CYCLE_REVERSION_YEARS`), not halfway over 10;
+     - starting growth is the lower of the 3-year and 10-year averages. The 10-year span alone can include an acquisition: Marathon bought Andeavor in 2018, which reads as 9.6% a year of growth;
+     - with under 6 years of its own history (Sandisk, spun off in 2025), the median of the peers listed in `CYCLE_PEERS` stands in (Micron and Western Digital, whose history includes Sandisk's flash business);
+     - the printout also shows the value "if today's margins mostly last", so both stories are visible.
+
+     | Stock | Price | If the boom lasts | At a normal margin |
+     |---|---|---|---|
+     | International Seaways | $105 | $376 | **$189** |
+     | Sandisk | $93 | $183 | **$80** |
+     | Micron | $739 | $726 | **$510** |
+     | Nucor (steel, in a slump) | $266 | $116 | **$136** |
+     | Motorola, Home Depot | | | unchanged (not cyclical) |
 4. **WACC:**
    - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).
    - Adjusted beta = 0.67 × raw + 0.33 × 1.0, Bloomberg's standard, because measured betas drift toward 1.0.
@@ -306,8 +319,9 @@ It prints a scorecard and builds `tracker/prediction_tracker.xlsx`: the scorecar
 - **A blanked growth figure can lift a stock.** Missing metrics are left out of the average, so a stock whose untrustworthy growth figure was negative rises when it's blanked. On December 9, SM Energy (-71%) and Coeur Mining (-74%) each rose about 170 places this way. Both had big stock-for-stock mergers, so per-share and total earnings tell different stories, and the honest answer is "unknown".
 - **Tracker snapshots before December 9, 2026 used as-reported P/E, ROE and growth**, so picks from before and after that date were ranked on different rules. Across the 1,500-stock list the change moved the median stock 19 places; 89 of the top 100 stayed in the top 100.
 - **Small caps dominate the top of the combined list** (24 of the top 50 in `sp1500`). Their numbers swing more, so they reach the extremes more often; that is partly real opportunity and partly noise.
-- **The DCF assumes today's profits roughly last.** Revenue growth starts at its history average and the margin only moves halfway back to its long-run level, so a company at the top of a boom is valued as if most of the boom continues. Using the last 12 months (December 9, 2026) made this sharper: International Seaways went from $69 to $372 a share against a $105 price, and Sandisk from $109 to $183 against $93. The market prices both for a downturn (the reverse DCF implies shrinking revenue). For shipping, memory chips, oil and other boom-and-bust businesses, read the DCF as "what it's worth if this lasts", not as a fair value.
-- **DCF calls before December 9, 2026 used annual 10-K figures only**, and calls before that day's beta fix used 1.0 for stocks Yahoo had no beta for.
+- **Cyclical revenue isn't normalized, only the margin.** A boom raises prices as well as margins, so revenue at a peak starts the projection too high. Marathon Petroleum still comes out at $677 against a $366 price: refining revenue is near a high and its discount rate is a low 7%. Averaging revenue as well would wrongly shrink a company that has really grown (Micron's revenue is 6x its 2017 level). Read cyclicals' values as a range between the two figures printed, not a point.
+- **The cyclical list and thresholds are judgement calls.** A steady company in a listed industry is still treated as cyclical, and its margin pulled to its 10-year average. Peers for short histories are set by hand (`CYCLE_PEERS`).
+- **DCF calls before December 9, 2026 used annual 10-K figures only, without the cyclical treatment**, so Marathon's December 8 call ($280) was made on different rules from later ones.
 - **The DCF is mechanical.** Revenue is projected from history, not from guidance or segments, and most stocks read as overvalued at standard discount rates (see Calibration above).
 
 ## Files
