@@ -122,6 +122,40 @@ def _cap(x):
     return None if x is None else max(-config.GROWTH_CAP, min(config.GROWTH_CAP, x))
 
 
+def _one_time_items(ticker: str, sec_op: dict):
+    """One-time items inside each quarter's SEC operating income, in dollars.
+
+    Yahoo's operating margin leaves out one-time gains and charges (a ship
+    sale, a lawsuit settlement, a divestiture); the filing's operating income
+    keeps them in. Yahoo's quarterly statement shows both: "as reported" and
+    its normalised "Operating Income". The difference is the one-time item.
+
+    It is only trusted when Yahoo's as-reported figure matches the filing's
+    for that quarter (within 2%), so the gap is known to be a one-time item
+    and not Yahoo having different data. Returns {quarter end: amount}, or
+    None when any quarter can't be matched that way.
+    """
+    try:
+        import yfinance as yf
+        qi = yf.Ticker(ticker).quarterly_income_stmt
+        reported = qi.loc["Total Operating Income As Reported"]
+        normal = qi.loc["Operating Income"]
+    except Exception:
+        return None
+    out = {}
+    for end, sec_val in sec_op.items():
+        cols = [c for c in qi.columns if abs((pd.Timestamp(c) - pd.Timestamp(end)).days) <= 7]
+        if not cols:
+            return None
+        rep, nor = reported[cols[0]], normal[cols[0]]
+        if pd.isna(rep) or pd.isna(nor):
+            return None
+        if abs(rep - sec_val) > max(0.02 * abs(sec_val), 1e6):
+            return None
+        out[end] = rep - nor
+    return out
+
+
 def check_one(ticker: str, row: pd.Series, price: float) -> dict:
     """Compare one stock. Returns {"sec_check": OK/FLAG/Not checked, "sec_detail": text}."""
     try:
@@ -136,7 +170,7 @@ def check_one(ticker: str, row: pd.Series, price: float) -> dict:
     eps_q = _fresh(_quarters(_series(facts, EPS, "USD/shares"))); eps_d = _quarters.derived
     through = list(rev_q)[-1] if rev_q else (list(eps_q)[-1] if eps_q else None)
 
-    flags, ok = [], []
+    flags, ok, one_time, notes = [], [], [], []
 
     # P/E
     eps_12m = _last4(eps_q)
@@ -160,14 +194,40 @@ def check_one(ticker: str, row: pd.Series, price: float) -> dict:
     last = both[-1] if both else None
     if last and last != list(rev_q)[-1]:      # operating income not filed for the latest quarter
         rev_12m = None
-    if pd.notna(row["op_margin"]) and rev_12m and op_12m is not None and rev_q[last] > 0:
+    is_reit = "REIT" in str(row.get("sub_industry", ""))
+    if is_reit and pd.notna(row["op_margin"]):
+        # REITs often file NOI (rent minus property costs, before depreciation,
+        # interest and overhead) under the operating-income label: a different
+        # measure from Yahoo's operating margin (LTC, Dec 2026: 54% vs 26%).
+        notes.append("Operating margin: not compared (REITs often file NOI "
+                     "under the operating-income label)")
+    elif pd.notna(row["op_margin"]) and rev_12m and op_12m is not None and rev_q[last] > 0:
         m12 = op_12m / rev_12m
         mq = op_q[last] / rev_q[last]
-        if min(abs(row["op_margin"] - m12), abs(row["op_margin"] - mq)) > config.SEC_MARGIN_TOLERANCE:
-            flags.append(f"Operating margin: Yahoo {row['op_margin']:.0%}, SEC "
-                         f"{m12:.0%} over 12 months and {mq:.0%} in the latest quarter")
-        else:
+
+        def off(a, b):
+            return min(abs(row["op_margin"] - a), abs(row["op_margin"] - b))
+
+        if off(m12, mq) <= config.SEC_MARGIN_TOLERANCE:
             ok.append(f"Operating margin: Yahoo {row['op_margin']:.0%} vs SEC {m12:.0%} (12m)")
+        else:
+            # Before flagging: is the gap a one-time item Yahoo leaves out?
+            items = _one_time_items(ticker, {e: op_q[e] for e in both[-4:]})
+            fixed = None
+            if items and any(items.values()):
+                m12_x = (op_12m - sum(items.values())) / rev_12m
+                mq_x = (op_q[last] - items.get(last, 0)) / rev_q[last]
+                if off(m12_x, mq_x) <= config.SEC_MARGIN_TOLERANCE:
+                    big = [f"{'+' if v > 0 else '-'}${abs(v) / 1e6:,.0f}M in the quarter to {e}"
+                           for e, v in items.items() if abs(v) >= 0.01 * rev_q[e]]
+                    fixed = (f"Operating margin: SEC {m12:.0%} (12m) includes one-time "
+                             f"items ({', '.join(big)}); without them {m12_x:.0%}, "
+                             f"matching Yahoo's {row['op_margin']:.0%}")
+            if fixed:
+                one_time.append(fixed)
+            else:
+                flags.append(f"Operating margin: Yahoo {row['op_margin']:.0%}, SEC "
+                             f"{m12:.0%} over 12 months and {mq:.0%} in the latest quarter")
 
     # Growth
     for col, q, d, label in (("rev_growth", rev_q, rev_d, "Revenue growth"),
@@ -178,11 +238,15 @@ def check_one(ticker: str, row: pd.Series, price: float) -> dict:
             (flags if gap > config.SEC_GROWTH_TOLERANCE else ok).append(
                 f"{label}: Yahoo {row[col]:+.0%} vs SEC {sec_g:+.0%}")
 
-    if not flags and not ok:
-        return {"sec_check": "Not checked", "sec_detail": "no comparable SEC figures",
+    if not flags and not ok and not one_time:
+        return {"sec_check": "Not checked",
+                "sec_detail": "; ".join(["no comparable SEC figures"] + notes),
                 "sec_through": through}
-    return {"sec_check": "FLAG" if flags else "OK",
-            "sec_detail": "; ".join(flags + ok), "sec_through": through}
+    # ONE-TIME: everything agrees once a one-time item Yahoo leaves out is
+    # set aside. A real disagreement anywhere still makes it a FLAG.
+    status = "FLAG" if flags else ("ONE-TIME" if one_time else "OK")
+    return {"sec_check": status,
+            "sec_detail": "; ".join(flags + one_time + ok + notes), "sec_through": through}
 
 
 def add_checks(ranked: pd.DataFrame, metrics: pd.DataFrame) -> pd.DataFrame:

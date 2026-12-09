@@ -49,7 +49,7 @@ date,universe,rank,ticker,name,sector,composite,price,sec_check
 2026-12-08,sp1500,23,MO,Altria,Consumer Staples,1.142,78.95,OK
 2026-12-08,sp1500,24,PAYC,"Paycom Software, Inc.",Industrials,1.138,261.98,OK
 2026-12-08,sp1500,25,ANF,Abercrombie & Fitch,Consumer Discretionary,1.137,179.5,OK
-2026-12-09,sp1500,1,LTC,"LTC Properties, Inc.",Real Estate,1.784,42.9,FLAG
+2026-12-09,sp1500,1,LTC,"LTC Properties, Inc.",Real Estate,1.784,42.9,OK
 2026-12-09,sp1500,2,INSW,"International Seaways, Inc.",Energy,1.662,109.95,OK
 2026-12-09,sp1500,3,SNDK,Sandisk,Information Technology,1.619,89.6,OK
 2026-12-09,sp1500,4,SEZL,Sezzle,Financials,1.551,149.31,FLAG
@@ -59,11 +59,11 @@ date,universe,rank,ticker,name,sector,composite,price,sec_check
 2026-12-09,sp1500,8,PTGX,"Protagonist Therapeutics, Inc.",Health Care,1.419,143.2,OK
 2026-12-09,sp1500,9,HALO,Halozyme,Health Care,1.41,100.62,OK
 2026-12-09,sp1500,10,VIRT,"Virtu Financial, Inc.",Financials,1.379,59.95,OK
-2026-12-09,sp1500,11,LPG,Dorian LPG Ltd.,Energy,1.375,51.29,FLAG
+2026-12-09,sp1500,11,LPG,Dorian LPG Ltd.,Energy,1.375,51.29,ONE-TIME
 2026-12-09,sp1500,12,RGLD,Royal Gold,Materials,1.355,264.06,OK
 2026-12-09,sp1500,13,MPC,Marathon Petroleum,Energy,1.353,362.08,OK
 2026-12-09,sp1500,14,MBIN,Merchants Bancorp,Financials,1.301,46.89,OK
-2026-12-09,sp1500,15,LQDA,Liquidia Corporation,Health Care,1.292,63.81,FLAG
+2026-12-09,sp1500,15,LQDA,Liquidia Corporation,Health Care,1.292,63.81,ONE-TIME
 2026-12-09,sp1500,16,VLO,Valero Energy,Energy,1.285,346.19,OK
 2026-12-09,sp1500,17,DINO,HF Sinclair,Energy,1.266,87.44,OK
 2026-12-09,sp1500,18,APA,APA Corporation,Energy,1.254,44.69,OK

@@ -123,6 +123,7 @@ def run():
     flagged = ranked[ranked["sec_check"] == "FLAG"]
     print(f"  {len(flagged)} flagged, "
           f"{(ranked['sec_check'] == 'OK').sum()} agree, "
+          f"{(ranked['sec_check'] == 'ONE-TIME').sum()} agree apart from a one-time item, "
           f"{(ranked.nsmallest(config.SEC_CHECK_TOP_N, 'rank')['sec_check'] == 'Not checked').sum()} could not be checked")
     for t, r in flagged.sort_values("rank").iterrows():
         print(f"  #{int(r['rank']):<4} {t:<6} {r['sec_detail'].split('; ')[0]}")

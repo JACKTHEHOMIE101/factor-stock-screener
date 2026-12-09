@@ -77,7 +77,8 @@ ranked["rank"] = range(1, len(ranked) + 1)
 ranked["Default rank"] = scores["rank"]
 ranked["Change"] = ranked["Default rank"] - ranked["rank"]
 # SEC cross-check label (older results files don't have the column)
-ICON = {"OK": "✓ agrees", "FLAG": "⚠ check filing", "Not checked": "–"}
+ICON = {"OK": "✓ agrees", "FLAG": "⚠ check filing", "ONE-TIME": "ℹ one-time item",
+        "Not checked": "–"}
 if "sec_check" not in ranked:
     ranked["sec_check"], ranked["sec_detail"] = "Not checked", "run main.py again"
 ranked["SEC"] = ranked["sec_check"].map(ICON).fillna("–")
@@ -98,7 +99,9 @@ n_flag = int((scores.get("sec_check") == "FLAG").sum()) if "sec_check" in scores
 c4.metric("SEC flags", n_flag,
           help=f"The top {config.SEC_CHECK_TOP_N} stocks (default weights) are checked "
                "against their own latest 10-K/10-Q. A flag means Yahoo's number and "
-               "the filing disagree: read the filing before trusting that metric.")
+               "the filing disagree: read the filing before trusting that metric. "
+               "Stocks whose only gap is a one-time gain or charge are labelled "
+               "'one-time item' instead and not counted here.")
 
 st.subheader("Rankings")
 st.caption("Scores are sector-relative: 0 = sector average, +1 = one standard "
@@ -124,7 +127,8 @@ event = st.dataframe(
         "SEC": st.column_config.TextColumn(
             "SEC check", width="small",
             help=f"Top {config.SEC_CHECK_TOP_N} only. ✓ = Yahoo agrees with the latest "
-                 "SEC filing; ⚠ = they disagree, see the stock's detail; – = not checked."),
+                 "SEC filing; ℹ = they agree once a one-time gain or charge is set "
+                 "aside; ⚠ = they disagree, see the stock's detail; – = not checked."),
     },
 )
 
@@ -157,6 +161,13 @@ else:
                    "Yahoo may leave out a one-time charge or gain, or be a quarter "
                    "behind. Read the 10-Q before relying on these metrics."
                    + NL + NL + parts)
+    elif chk == "ONE-TIME":
+        st.info(f"**SEC cross-check: agrees once a one-time item is set aside**{when}. "
+                "The filing's operating income includes a one-time gain or charge "
+                "(an asset sale, a settlement, a divestiture) that Yahoo leaves out. "
+                "Yahoo's margin is the better guide to the ongoing business, but the "
+                "item is real money: check whether it also inflates P/E."
+                + NL + NL + parts)
     elif chk == "OK":
         st.success(f"**SEC cross-check: Yahoo agrees with the filings**{when}"
                    + NL + NL + parts)

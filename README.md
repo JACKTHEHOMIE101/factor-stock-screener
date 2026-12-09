@@ -101,7 +101,24 @@ The scores run on Yahoo's ratios, because no free source has SEC-quality ratios 
 
 The fourth quarter is not filed on its own, so it is worked out as the full year minus the first nine months, both as first reported. Growth comparisons that would rest on such a worked-out quarter are skipped, and so is any SEC figure whose latest quarter is more than 200 days old (`SEC_MAX_QUARTER_AGE_DAYS`).
 
-**A flag changes no score.** It labels the stock "⚠ check filing" in the dashboard, with both numbers side by side, meaning: read the 10-Q before trusting this metric. On the 1,500-stock run (December 9, 2026), 89 of the top 100 agreed, 10 were flagged and 1 could not be checked. Typical reasons for a flag: Liquidia (#15) shows a 47% operating margin on Yahoo while its latest 10-Q reports a $264M operating loss; hotel companies such as Marriott report much lower margins to the SEC because their revenue includes reimbursed costs.
+**A flag changes no score.** It labels the stock "⚠ check filing" in the dashboard, with both numbers side by side, meaning: read the 10-Q before trusting this metric.
+
+**One-time items get their own label.** Yahoo's operating margin leaves out one-time gains and charges; the filing's operating income keeps them in. So before an operating-margin gap is flagged, the check takes Yahoo's quarterly statement, which shows both the as-reported figure and Yahoo's version without one-time items. It confirms the as-reported figure matches the filing (within 2%), takes the difference as the one-time item, and recomputes the SEC margin without it. If that closes the gap, the stock is labelled "ℹ one-time item" with the amounts, not flagged. On the December 9 run this explained three of the old flags:
+
+| Stock | One-time item in the latest quarter | SEC margin (12m) | Without it | Yahoo |
+|---|---|---|---|---|
+| Liquidia (LQDA) | about $390M lawsuit settlement (a charge) | -16% | 47% | 47% |
+| Dorian LPG (LPG) | $64M gain on selling ships (plus $28M the quarter before) | 72% | 59% | 59% |
+| Yum Brands (YUM) | $1.68B gain on selling Pizza Hut businesses | 49% | 30% | 32% |
+
+Yahoo's margin is then the better guide to the ongoing business, but the item is real money, and a one-time gain also flatters P/E on both Yahoo and the SEC (which this check can't see, because they agree).
+
+**REITs skip the margin comparison.** Many real estate trusts file NOI (rent minus property costs, before depreciation, interest and overhead) under the operating-income label. LTC Properties' 54% "operating margin" in its filing is NOI; Yahoo's 26% is a real operating margin. Comparing the two flagged LTC for the wrong reason.
+
+On the 1,500-stock run (December 9, 2026), the top 100 came out: **90 agree, 3 agree apart from a one-time item, 6 flagged, 1 not checked.** The flags that remain are real differences:
+- **Sezzle:** Yahoo's 60% margin appears to leave out its provision for credit losses (about $38M a quarter). For a lender those losses are a core cost, so the filing's 42% is the better number.
+- **Marriott:** its filed revenue includes costs hotel owners pay back (about $5B a quarter). Yahoo leaves them out, giving 59% against 16%. Neither is wrong, but Yahoo's makes it look like a far higher-margin business than other consumer companies.
+- **Griffon, HPE, Etsy, Hecla:** Yahoo's P/E is far from the SEC figure.
 
 A stock can't be checked when it has no SEC ID on file (most S&P 400 names, unless `SEC_USER_AGENT` is set: see below) or when its filings don't report the figures in a comparable form (Cinemark on the December 9 run). With `SEC_USER_AGENT` unset, the same run left 16 of the top 100 unchecked.
 
@@ -273,7 +290,8 @@ It prints a scorecard and builds `tracker/prediction_tracker.xlsx`: the scorecar
 - **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings for the DCF and for the top 100 ranked stocks (see SEC cross-check), but not for every stock.
 - **Growth is one quarter against the same quarter last year.** The ±100% cap stops the absurd cases, but a bounce-back quarter still scores well.
 - **Cyclical peaks rank high.** Memory-chip makers (Sandisk, Micron) sit near the top at peak earnings: cheap on today's profits, which may not last. A value trap the screener can't see.
-- **REITs are judged on ordinary earnings.** Real estate trusts are normally valued on funds from operations (FFO), because depreciation and one-off property sales distort their earnings. In the 1,500-stock run, a small healthcare REIT (LTC Properties) ranks #1 on a P/E of 4.5 and 69% revenue growth, most likely a one-time gain. Treat high-ranked REITs with suspicion.
+- **REITs are judged on ordinary earnings.** Real estate trusts are normally valued on funds from operations (FFO), because depreciation and one-off property sales distort their earnings. In the 1,500-stock run, a small healthcare REIT (LTC Properties) ranks #1 on a P/E of 4.5 and 69% revenue growth. Its September 2026 10-Q shows why: a $324M gain on selling properties in one quarter, which Yahoo and the SEC both count in earnings. Treat high-ranked REITs with suspicion.
+- **One-time gains flatter P/E, and nothing catches it yet.** When Yahoo and the filing both include a gain (LTC above, Dorian LPG, Yum), the P/E looks cheap and the SEC check agrees. The margin check now spots these items, but the Value score still uses the inflated earnings.
 - **Small caps dominate the top of the combined list** (24 of the top 50 in `sp1500`). Their numbers swing more, so they reach the extremes more often; that is partly real opportunity and partly noise.
 - **The DCF is mechanical.** Revenue is projected from history, not from guidance or segments, and most stocks read as overvalued at standard discount rates (see Calibration above).
 
