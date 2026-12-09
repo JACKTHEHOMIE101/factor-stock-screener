@@ -1,6 +1,6 @@
 # Factor Equity Screener
 
-Screens the S&P 500 on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
+Screens the S&P 500, MidCap 400, SmallCap 600, or all 1,500 together, on four factors (Value, Quality, Momentum, Growth) and ranks every stock.
 For learning and research only. Not investment advice.
 
 **Status:** Complete: data, scoring, the Excel workbook, the dashboard and a DCF module.
@@ -22,12 +22,14 @@ Every time:
 .\.venv\Scripts\python.exe main.py
 ```
 
-The first run takes about 10 minutes because it pauses between stocks so Yahoo doesn't block it.
+**Which stocks:** set `UNIVERSE` near the top of `config.py` to `"sp500"` (default), `"sp400"` (mid caps), `"sp600"` (small caps) or `"sp1500"` (all three). Each universe keeps its own results (`data/cache/metrics_sp400.csv`, `screener_results_sp400.xlsx`, ...), and the dashboard and DCF read whichever one is set. Stocks are scored against their own sector *within the chosen universe*.
+
+The first run takes about 10 minutes for the S&P 500 (30-40 for all 1,500) because it pauses between stocks so Yahoo doesn't block it.
 Later runs read from the cache in `data/cache/` and finish in seconds. Fundamentals are re-pulled after 7 days and prices after 1 day.
 
 ## How the data works (Phase 1)
 
-1. **Universe.** The S&P 500 list comes from Wikipedia, using the official GICS sectors. A backup is saved to `data/sp500_tickers.csv` in case Wikipedia is down.
+1. **Universe.** The index member lists come from Wikipedia, using the official GICS sectors. A backup of each is saved to `data/sp500_tickers.csv`, `sp400_tickers.csv` and `sp600_tickers.csv` in case Wikipedia is down.
 2. **Prices.** About 13 months of split- and dividend-adjusted prices, all pulled in one bulk download.
    - **12-1 momentum** is the return from 12 months ago to 1 month ago. The last month is skipped because short-term moves tend to partly reverse.
    - **6-month momentum** is the plain 6-month return.
@@ -40,12 +42,12 @@ Later runs read from the cache in `data/cache/` and finish in seconds. Fundament
      - ROE, debt/equity and P/B when shareholder equity is negative
      - a P/B under 0.1 (a Yahoo data error)
    - Revenue and earnings growth are **capped at ±100%**. Yahoo compares the latest quarter with the same quarter a year earlier, so a company coming off a near-zero quarter shows numbers like +13,005% (Air Products). Past "more than doubled", the number mostly measures how bad last year was.
-   - Every blanked value is logged in `data/cache/cleaning_log.csv`.
+   - Every blanked or capped value is logged in `data/cache/cleaning_log_<universe>.csv`.
 5. **Banks, lenders and insurers** skip EV/EBITDA and debt/equity, because a bank's "debt" is customer deposits. They use price-to-book instead.
    - They are picked by exact GICS sub-industry (lists in `config.py`): banks, brokers, consumer and mortgage lenders, insurers.
    - Asset managers (BlackRock, Blackstone) and insurance brokers (Aon, Marsh) are **not** treated as banks: they are fee businesses. The exceptions, scored as financials, are the custody banks (BNY, State Street, Northern Trust) and managers that own an insurer or bank (Apollo, KKR, Ameriprise).
    - A Financials sub-industry that is in neither list prints a warning, so a GICS rename can't silently change how a stock is scored.
-6. **Exclusions.** A stock is dropped if any factor has no usable metrics, or if more than half its metrics are missing. The list and the reasons are saved to `data/cache/exclusions.csv`.
+6. **Exclusions.** A stock is dropped if any factor has no usable metrics, or if more than half its metrics are missing. The list and the reasons are saved to `data/cache/exclusions_<universe>.csv`.
 
 ## How the scoring works (Phase 2)
 
@@ -88,7 +90,9 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
 
 **How it works:**
 1. **History:** 4 years of revenue, operating cash flow, capital spending and interest from the company's **10-K filings on SEC EDGAR** (see below).
-2. **Unlevered FCF:** operating cash flow + capital spending (a negative number) + interest × (1 − tax rate). Interest is added back so the cash belongs to lenders *and* shareholders.
+2. **Unlevered FCF:** operating cash flow + capital spending (a negative number) + interest × (1 − tax rate) − stock-based compensation.
+   - Interest is added back so the cash belongs to lenders *and* shareholders.
+   - **Stock-based pay is subtracted.** Operating cash flow adds it back because no cash left, but employees were still paid, in new shares that dilute every shareholder. It's 2-15% of cash flow for most companies and more for tech.
 3. **Projection, 10 years:**
    - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
    - FCF margin starts at the last 2 years' level and moves halfway back to the all-history average by year 10 (`MARGIN_REVERSION`). A cyclical peak is still pulled down; a real improvement keeps half its gain.
@@ -96,19 +100,22 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
    - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).
    - Adjusted beta = 0.67 × raw + 0.33 × 1.0, Bloomberg's standard, because measured betas drift toward 1.0.
    - Cost of debt = interest ÷ debt, after tax. Equity and debt are weighted by market value.
-5. **Terminal value:** Gordon growth, year-10 FCF × (1 + g) ÷ (WACC − g).
+5. **Discounting and terminal value:**
+   - **Mid-year convention:** each year's cash is discounted from the middle of the year (year 1 at 0.5 years), because it arrives through the year, not on 31 December. Standard in banking models.
+   - **Terminal value:** Gordon growth, year-10 FCF × (1 + g) ÷ (WACC − g), discounted the same way.
 6. **Bridge:** enterprise value − debt + cash − minority interest = equity value, then ÷ shares = value per share.
 7. **Sensitivity:** value per share across WACC ±2% and terminal growth ±1%.
-8. **Reverse DCF:** the starting revenue growth today's price implies, holding everything else fixed. "The price assumes 21% growth; the company has grown 9%" is usually more useful than "44% overvalued".
+8. **Bull / base / bear scenarios:** bear = starting growth 5 points lower and terminal margin × 0.85; bull = the reverse. Switch between them in cell E16 of the DCF sheet (or edit the shifts in E18:F20); the printout and the football field show all three. They're round stress tests, not forecasts: change them in `config.py` (`SCENARIOS`) to your own view.
+9. **Reverse DCF:** the starting revenue growth today's price implies, holding everything else fixed. "The price assumes 21% growth; the company has grown 9%" is usually more useful than "44% overvalued".
 
 **Calibration (December 2026).** On the same 22-stock sample, the old settings (5 years, flat all-history margin, 5% premium) gave a median of −56%; the current ones give −44%, with 6 of 18 valued above their price. Most stocks still read as overvalued, and that is the honest answer at these assumptions rather than a bug: at a 7–10% WACC and 2.5% terminal growth, a stock trading at 30× free cash flow needs roughly 15–25% early growth to be worth its price, which is what the reverse DCF shows. The settings were not tuned further to make the median look better.
 
-9. **Comparable companies** (`comps.py`): up to 8 peers from the same Yahoo industry, closest in market cap, or your own list. Their trailing-12-month EV/EBITDA and P/E (negative ones left out) give a 25th-to-75th-percentile range, turned into a value per share:
+10. **Comparable companies** (`comps.py`): up to 8 peers from the same Yahoo industry, closest in market cap, or your own list. Their trailing-12-month EV/EBITDA and P/E (negative ones left out) give a 25th-to-75th-percentile range, turned into a value per share:
    - EV/EBITDA: (peer multiple × company's EBITDA − net debt) ÷ shares
    - P/E: peer multiple × company's EPS
    - All comps figures, the company's own included, are Yahoo's, so both sides of every multiple are measured the same way. Needs at least 3 peers with a positive multiple.
    - Automatic peers are only as good as Yahoo's industry labels (Motorola Solutions gets Lumentum and a satellite startup). Check the list and pass your own when it's off.
-10. **Football field** (`football.py`): one chart with the value range from each method (52-week trading range, comps, DCF) against today's price. The DCF bar is WACC ±1% and terminal growth ±0.5%.
+11. **Football field** (`football.py`): one chart with the value range from each method (52-week trading range, comps, DCF scenarios, DCF sensitivity) against today's price. The sensitivity bar is WACC ±1% and terminal growth ±0.5%.
 
 **It refuses, with the reason, when a DCF would be dishonest:**
 - banks and insurers
@@ -135,7 +142,7 @@ It warns when WACC is within 1% of terminal growth, when debt is over half the c
 
 The SEC data is cached in `data/cache/sec/` for 7 days.
 
-**Companies outside the S&P 500:** the SEC ID number (CIK) comes from the S&P 500 list. For anything else, the SEC's own lookup file is only served to requests that identify a person with an email, so without it those companies run on Yahoo figures alone (the model says so in its notes). To enable it, run this once in PowerShell with your own name and email, then open a new PowerShell window:
+**Companies outside the S&P 500:** the SEC ID number (CIK) comes from the saved S&P 500, 400 and 600 lists (all 600 small caps and about a third of the 400 mid caps carry one on Wikipedia). For anything else, the SEC's own lookup file is only served to requests that identify a person with an email, so without it those companies run on Yahoo figures alone (the model says so in its notes). To enable it, run this once in PowerShell with your own name and email, then open a new PowerShell window:
 
 ```powershell
 setx SEC_USER_AGENT "Your Name your@email.com"
@@ -160,7 +167,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 
 ## The Excel workbook (Phase 3)
 
-`main.py` writes `screener_results.xlsx` to the project folder. Close it in Excel before re-running, because Windows locks open files.
+`main.py` writes `screener_results_<universe>.xlsx` (e.g. `screener_results_sp500.xlsx`) to the project folder. Close it in Excel before re-running, because Windows locks open files.
 
 | Sheet | What's on it |
 |---|---|
@@ -187,6 +194,8 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 - **Free data.** Yahoo's figures are sometimes wrong. They are cleaned, logged in `cleaning_log.csv`, and cross-checked against SEC filings in the DCF, but not audited line by line.
 - **Growth is one quarter against the same quarter last year.** The ±100% cap stops the absurd cases, but a bounce-back quarter still scores well.
 - **Cyclical peaks rank high.** Memory-chip makers (Sandisk, Micron) sit near the top at peak earnings: cheap on today's profits, which may not last. A value trap the screener can't see.
+- **REITs are judged on ordinary earnings.** Real estate trusts are normally valued on funds from operations (FFO), because depreciation and one-off property sales distort their earnings. In the 1,500-stock run, a small healthcare REIT (LTC Properties) ranks #1 on a P/E of 4.5 and 69% revenue growth, most likely a one-time gain. Treat high-ranked REITs with suspicion.
+- **Small caps dominate the top of the combined list** (24 of the top 50 in `sp1500`). Their numbers swing more, so they reach the extremes more often; that is partly real opportunity and partly noise.
 - **The DCF is mechanical.** Revenue is projected from history, not from guidance or segments, and most stocks read as overvalued at standard discount rates (see Calibration above).
 
 ## Files
@@ -194,7 +203,7 @@ It opens in your browser at http://localhost:8501. Press Ctrl+C in PowerShell to
 | File | What it does |
 |---|---|
 | `config.py` | All settings: metrics, weights, pauses, thresholds |
-| `universe.py` | Gets the S&P 500 list |
+| `universe.py` | Gets the S&P 500 / 400 / 600 member lists |
 | `data.py` | Pulls, caches and cleans the data |
 | `factors.py` | Winsorizes metrics and turns them into sector z-scores |
 | `scoring.py` | Builds factor scores, the composite score and the rank |

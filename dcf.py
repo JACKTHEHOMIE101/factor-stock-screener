@@ -11,7 +11,7 @@ dollar now. The steps:
   1. History     4 years of revenue and cash flow from the SEC 10-K filings
                  (sec.py), with Yahoo only filling gaps; price and beta from Yahoo
   2. Free cash   unlevered FCF = operating cash flow - capital spending
-                 + after-tax interest. "Unlevered" means the cash available to
+                 + after-tax interest - stock-based compensation. "Unlevered" means the cash available to
                  ALL investors (lenders and shareholders) before debt payments.
   3. Project     revenue growth fades from its 3-year average to the terminal
                  rate over 10 years; FCF margin moves from its last-2-year
@@ -58,6 +58,7 @@ class Inputs:
     ocf: list              # operating cash flow, $m
     capex: list            # capital spending, $m (negative = cash out)
     interest: list         # interest expense, $m (positive)
+    sbc: list              # stock-based compensation, $m (positive)
     tax_provision: list    # $m
     pretax_income: list    # $m
     price: float
@@ -219,6 +220,15 @@ def get_inputs(ticker: str) -> Inputs:
     elif core["interest"].isna().any():
         notes.append("Interest expense missing in some years; treated as 0 there.")
     core["interest"] = core["interest"].fillna(0)
+    # Stock-based pay: blank means not reported, which for most companies
+    # means it's tiny. Treat as 0, and say so.
+    if "sbc" not in core:
+        core["sbc"] = np.nan
+    if core["sbc"].isna().all():
+        notes.append("No stock-based compensation reported; treated as 0.")
+    elif core["sbc"].isna().any():
+        notes.append("Stock-based compensation missing in some years; treated as 0 there.")
+    core["sbc"] = core["sbc"].fillna(0)
     if len(core) < 3:
         missing = [c for c in ["revenue", "ocf", "capex"] if hist[c].notna().sum() < 3]
         raise DCFRefused(f"Only {len(core)} complete year(s) of statements; need 3. "
@@ -288,6 +298,7 @@ def get_inputs(ticker: str) -> Inputs:
         years=[d.strftime("%Y-%m-%d") for d in core.index],
         revenue=as_list(core["revenue"]), ocf=as_list(core["ocf"]),
         capex=as_list(core["capex"]), interest=as_list(core["interest"]),
+        sbc=as_list(core["sbc"]),
         tax_provision=as_list(core["tax_provision"].fillna(0)),
         pretax_income=as_list(core["pretax_income"].fillna(0)),
         price=float(price), shares_m=float(shares),
@@ -354,6 +365,7 @@ def _yahoo_statements(t):
         "ocf": _row(cf, "Operating Cash Flow"),
         "capex": _row(cf, "Capital Expenditure"),
         "interest": _row(inc, "Interest Expense", "Interest Expense Non Operating"),
+        "sbc": _row(cf, "Stock Based Compensation").abs(),
         "tax_provision": _row(inc, "Tax Provision"),
         "pretax_income": _row(inc, "Pretax Income"),
     }).sort_index() / 1e6    # oldest first, $ millions
@@ -421,9 +433,16 @@ def _nearest(df: pd.DataFrame, when, tolerance_days=10):
 # ---------------------------------------------------------------------------
 def unlevered_fcf(i: Inputs) -> list:
     """OCF already has interest taken out; add it back (after tax) so the cash
-    flow belongs to lenders AND shareholders. Capex is negative in yfinance."""
-    return [o + c + r * (1 - i.tax_rate)
-            for o, c, r in zip(i.ocf, i.capex, i.interest)]
+    flow belongs to lenders AND shareholders. Capex is negative.
+
+    Stock-based compensation is subtracted. Operating cash flow adds it back
+    because no cash left the company, but employees were still paid: in new
+    shares, which shrink every existing shareholder's slice. Treating it as a
+    real cost is the honest version (it can be 10-20% of a tech company's
+    cash flow), and it means the share count doesn't also need a dilution
+    adjustment."""
+    return [o + c + r * (1 - i.tax_rate) - s
+            for o, c, r, s in zip(i.ocf, i.capex, i.interest, i.sbc)]
 
 
 def start_growth(i: Inputs) -> float:
@@ -479,14 +498,17 @@ def wacc_parts(i: Inputs) -> dict:
             "market_cap": mcap, "weight_equity": w_e, "wacc": wacc}
 
 
-def project(i: Inputs, g_terminal: float, g0: float | None = None) -> pd.DataFrame:
+def project(i: Inputs, g_terminal: float, g0: float | None = None,
+            scenario: str = "Base") -> pd.DataFrame:
     """Years 1-N: growth fades in a straight line from the start rate to the
     terminal rate, so year 1 = recent growth and year N = long-run growth.
     The FCF margin moves the same way, from the recent margin to the terminal
-    margin. g0 overrides the starting growth (the reverse DCF uses this)."""
-    n = config.DCF_YEARS
-    g0 = start_growth(i) if g0 is None else g0
-    m0, m_end = recent_margin(i), terminal_margin(i)
+    margin. The scenario (config.SCENARIOS) shifts the starting growth and
+    scales the terminal margin. g0 overrides the starting growth (the reverse
+    DCF uses this)."""
+    n, sc = config.DCF_YEARS, config.SCENARIOS[scenario]
+    g0 = start_growth(i) + sc["growth_shift"] if g0 is None else g0
+    m0, m_end = recent_margin(i), terminal_margin(i) * sc["margin_scale"]
     rows, rev = [], i.revenue[-1]
     for year in range(1, n + 1):
         step = (year - 1) / (n - 1)
@@ -501,7 +523,8 @@ def project(i: Inputs, g_terminal: float, g0: float | None = None) -> pd.DataFra
 IMPLIED_GROWTH_RANGE = (-0.30, 0.60)   # search range for the reverse DCF
 
 
-def implied_growth(i: Inputs, wacc: float, g: float) -> float | None:
+def implied_growth(i: Inputs, wacc: float, g: float,
+                   scenario: str = "Base") -> float | None:
     """Reverse DCF: the starting revenue growth that makes value = price.
 
     Everything else (margins, WACC, terminal growth, the fade) is held fixed.
@@ -510,7 +533,7 @@ def implied_growth(i: Inputs, wacc: float, g: float) -> float | None:
     or the balance sheet, not growth, and a number would mislead.
     """
     lo, hi = IMPLIED_GROWTH_RANGE
-    f = lambda g0: value_per_share(i, project(i, g, g0), wacc, g) - i.price
+    f = lambda g0: value_per_share(i, project(i, g, g0, scenario), wacc, g) - i.price
     if np.isnan(f(lo)) or f(lo) > 0 or f(hi) < 0:
         return None
     for _ in range(60):
@@ -527,16 +550,17 @@ def value_per_share(i: Inputs, proj: pd.DataFrame, wacc: float, g: float) -> flo
     """
     if wacc <= g:
         return np.nan
-    n = config.DCF_YEARS
-    pv_fcf = sum(f / (1 + wacc) ** y for f, y in zip(proj["fcf"], proj["year"]))
+    n, h = config.DCF_YEARS, config.DISCOUNT_SHIFT
+    pv_fcf = sum(f / (1 + wacc) ** (y - h) for f, y in zip(proj["fcf"], proj["year"]))
     tv = proj["fcf"].iloc[-1] * (1 + g) / (wacc - g)
-    ev = pv_fcf + tv / (1 + wacc) ** n
+    ev = pv_fcf + tv / (1 + wacc) ** (n - h)
     equity = ev - i.debt_m + i.cash_m - i.minority_m
     return equity / i.shares_m
 
 
-def run_dcf(i: Inputs) -> dict:
+def run_dcf(i: Inputs, scenario: str = "Base") -> dict:
     g = config.TERMINAL_GROWTH
+    sc = config.SCENARIOS[scenario]
     margin, m_end = fcf_margin(i), terminal_margin(i)
 
     # Guardrail 3: a company that burns cash on average can't be valued by
@@ -562,11 +586,12 @@ def run_dcf(i: Inputs) -> dict:
             f"WACC ({w['wacc']:.1%}) is mostly the cost of debt. Check that the debt "
             "is really corporate borrowing, not a lending arm's.")
 
-    proj = project(i, g)
+    proj = project(i, g, scenario=scenario)
     n = config.DCF_YEARS
-    pv = [f / (1 + w["wacc"]) ** y for f, y in zip(proj["fcf"], proj["year"])]
+    h = config.DISCOUNT_SHIFT     # mid-year convention
+    pv = [f / (1 + w["wacc"]) ** (y - h) for f, y in zip(proj["fcf"], proj["year"])]
     tv = proj["fcf"].iloc[-1] * (1 + g) / (w["wacc"] - g)
-    pv_tv = tv / (1 + w["wacc"]) ** n
+    pv_tv = tv / (1 + w["wacc"]) ** (n - h)
     ev = sum(pv) + pv_tv
     equity = ev - i.debt_m + i.cash_m - i.minority_m
     per_share = equity / i.shares_m
@@ -583,9 +608,15 @@ def run_dcf(i: Inputs) -> dict:
     return {"wacc": w, "projection": proj, "pv_fcf": sum(pv), "tv": tv,
             "pv_tv": pv_tv, "ev": ev, "equity": equity, "per_share": per_share,
             "upside": per_share / i.price - 1, "tv_share": pv_tv / ev,
-            "start_growth": start_growth(i), "fcf_margin": margin,
-            "recent_margin": recent_margin(i), "terminal_margin": m_end,
-            "implied_growth": implied_growth(i, w["wacc"], g),
+            "scenario": scenario,
+            "start_growth": start_growth(i) + sc["growth_shift"], "fcf_margin": margin,
+            "recent_margin": recent_margin(i),
+            "terminal_margin": m_end * sc["margin_scale"],
+            "implied_growth": implied_growth(i, w["wacc"], g, scenario),
+            # Value per share under every scenario, same WACC and terminal growth.
+            "scenarios": {name: value_per_share(i, project(i, g, scenario=name),
+                                                w["wacc"], g)
+                          for name in config.SCENARIOS},
             "hist_fcf": unlevered_fcf(i), "sensitivity": sens, "warnings": warnings}
 
 
@@ -617,6 +648,10 @@ def print_summary(i: Inputs, r: dict):
     print(f"= Equity value     ${r['equity']:>12,.0f}")
     print(f"\nValue per share  ${r['per_share']:,.2f}   vs price ${i.price:,.2f}   "
           f"-> {r['upside']:+.0%}")
+    print("Scenarios (value per share): " + "   ".join(
+        f"{k} ${v:,.2f} ({v / i.price - 1:+.0%})" for k, v in r["scenarios"].items())
+        + f"   [bear/bull = growth {config.SCENARIOS['Bear']['growth_shift']:+.0%} pts, "
+          f"terminal margin x{config.SCENARIOS['Bear']['margin_scale']:g}; and the reverse]")
     ig = r["implied_growth"]
     print("Reverse DCF: today's price implies starting growth of "
           + (f"{ig:+.1%} a year (model uses {r['start_growth']:+.1%})" if ig is not None

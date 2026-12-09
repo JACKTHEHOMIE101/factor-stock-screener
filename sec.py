@@ -50,6 +50,8 @@ ANNUAL_TAGS = {
     "interest": ["InterestExpense", "InterestExpenseNonoperating",
                  "InterestExpenseDebt", "InterestAndDebtExpense"],
     "tax_provision": ["IncomeTaxExpenseBenefit"],
+    # Stock-based compensation, as added back in the cash flow statement.
+    "sbc": ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
     "pretax_income": [
         "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
         "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],
@@ -109,13 +111,16 @@ def _cached_json(path, url):
 def get_cik(ticker: str) -> int:
     """The SEC's ID number for a company, looked up from its ticker.
 
-    First choice: the CIK column of the saved S&P 500 list (from Wikipedia).
+    First choice: the CIK column of the saved S&P 500/400/600 lists (Wikipedia).
     Fallback: the SEC's own ticker file, which the SEC only serves to
     requests that include a contact email (see HEADERS above).
     """
     import pandas as pd
-    if config.TICKER_BACKUP.exists():
-        uni = pd.read_csv(config.TICKER_BACKUP)
+    for index in config.INDEXES:          # S&P 500, 400 and 600 lists
+        path = config.ticker_backup(index)
+        if not path.exists():
+            continue
+        uni = pd.read_csv(path)
         if "cik" in uni.columns:
             hit = uni.loc[uni["ticker"] == ticker.upper(), "cik"].dropna()
             if len(hit):
@@ -196,9 +201,9 @@ def annual_history(facts, n_years=4) -> tuple[dict, dict]:
         vals = [s.get(y) for y in years]
         if item == "capex":   # filings report capex as a positive payment
             vals = [None if v is None else -abs(v) for v in vals]
-        if item == "interest":
-            # Interest expense is a cost; some companies (Disney since 2021)
-            # tag it as a negative number. Our formula needs it positive.
+        if item in ("interest", "sbc"):
+            # Costs; some companies tag them as negative numbers (Disney's
+            # interest since 2021). Our formulas need them positive.
             vals = [None if v is None else abs(v) for v in vals]
         history[item] = [None if v is None else v / 1e6 for v in vals]
     return history, sources

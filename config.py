@@ -3,7 +3,31 @@ config.py: every setting for the screener lives here, so you change numbers
 in one place instead of hunting through the code.
 """
 
+import os
 from pathlib import Path
+
+# ---------------------------------------------------------------------------
+# Which stocks to screen. Change this one word and re-run main.py:
+#   "sp500"  S&P 500, large caps (~500 stocks, ~10 minutes the first time)
+#   "sp400"  S&P MidCap 400 (~400): the companies middle-market banks advise
+#   "sp600"  S&P SmallCap 600 (~600)
+#   "sp1500" all three together (~1,500 stocks, ~30-40 minutes the first time)
+# Stocks are always scored against their own sector within the chosen
+# universe, so in "sp1500" a small bank is compared with all banks.
+# ---------------------------------------------------------------------------
+UNIVERSE = "sp500"
+# (For a one-off run without editing this file: set the SCREENER_UNIVERSE
+# environment variable, e.g. $env:SCREENER_UNIVERSE = "sp400" in PowerShell.)
+UNIVERSE = os.environ.get("SCREENER_UNIVERSE", UNIVERSE)
+
+INDEXES = {   # index -> (name, Wikipedia page, roughly how many stocks)
+    "sp500": ("S&P 500", "List_of_S%26P_500_companies", 500),
+    "sp400": ("S&P MidCap 400", "List_of_S%26P_400_companies", 400),
+    "sp600": ("S&P SmallCap 600", "List_of_S%26P_600_companies", 600),
+}
+UNIVERSE_PARTS = ["sp500", "sp400", "sp600"] if UNIVERSE == "sp1500" else [UNIVERSE]
+UNIVERSE_LABEL = ("S&P Composite 1500" if UNIVERSE == "sp1500"
+                  else INDEXES[UNIVERSE][0])
 
 # ---------------------------------------------------------------------------
 # Folders
@@ -11,13 +35,35 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 DATA_DIR = ROOT / "data"
 CACHE_DIR = DATA_DIR / "cache"
-FUNDAMENTALS_CACHE = CACHE_DIR / "fundamentals"   # one JSON file per stock
-PRICES_CACHE = CACHE_DIR / "prices.csv"            # one table, every stock
-METRICS_FILE = CACHE_DIR / "metrics.csv"           # cleaned output of Phase 1
-SCORES_FILE = CACHE_DIR / "scores.csv"             # ranked output of Phase 2
-TICKER_BACKUP = DATA_DIR / "sp500_tickers.csv"     # fallback if Wikipedia fails
+FUNDAMENTALS_CACHE = CACHE_DIR / "fundamentals"   # one JSON file per stock, shared
+# One set of results per universe, so switching doesn't overwrite the other.
+PRICES_CACHE = CACHE_DIR / f"prices_{UNIVERSE}.csv"
+METRICS_FILE = CACHE_DIR / f"metrics_{UNIVERSE}.csv"    # cleaned output of Phase 1
+SCORES_FILE = CACHE_DIR / f"scores_{UNIVERSE}.csv"      # ranked output of Phase 2
+EXCEL_FILE = ROOT / f"screener_results_{UNIVERSE}.xlsx"
+EXCLUSIONS_FILE = CACHE_DIR / f"exclusions_{UNIVERSE}.csv"
+CLEANING_LOG_FILE = CACHE_DIR / f"cleaning_log_{UNIVERSE}.csv"
 
-SP500_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+
+# Windows reserves these names for devices: a file called CON.json is the
+# keyboard, and reading it waits forever. Concentra Group trades as CON.
+_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{k}" for k in range(1, 10)),
+             *(f"LPT{k}" for k in range(1, 10))}
+
+
+def ticker_file(folder: Path, ticker: str, ext: str = ".json") -> Path:
+    """A cache file for one ticker, safe on Windows (CON -> _CON.json)."""
+    name = f"_{ticker}" if ticker.upper() in _RESERVED else ticker
+    return folder / f"{name}{ext}"
+
+
+def ticker_backup(index: str) -> Path:
+    """Last good copy of an index's member list, used if Wikipedia fails."""
+    return DATA_DIR / f"{index}_tickers.csv"
+
+
+def wiki_url(index: str) -> str:
+    return f"https://en.wikipedia.org/wiki/{INDEXES[index][1]}"
 
 # ---------------------------------------------------------------------------
 # Data pulling
@@ -89,6 +135,9 @@ FINANCIAL_SUB_INDUSTRIES = {
     "Diversified Banks", "Regional Banks", "Investment Banking & Brokerage",
     "Consumer Finance",          # AmEx, Capital One, Synchrony: deposit-funded lenders
     "Commercial & Residential Mortgage Finance",   # Rocket: borrows to fund mortgages
+    "Mortgage REITs",            # Annaly, AGNC, Starwood: borrow to hold loans
+    "Specialized Finance",       # Credit Acceptance, Hannon Armstrong: lenders
+    "Diversified Financial Services",   # Equitable: an annuity and life insurer
     "Life & Health Insurance", "Multi-line Insurance",
     "Property & Casualty Insurance", "Reinsurance",
 }
@@ -100,6 +149,8 @@ NON_FINANCIAL_SUB_INDUSTRIES = {
     "Asset Management & Custody Banks", "Insurance Brokers",
     "Financial Exchanges & Data", "Transaction & Payment Processing Services",
     "Multi-Sector Holdings",
+    "Diversified Capital Markets",   # Lazard: an advisory and asset-management fee business
+    "Application Software",      # Alarm.com: Wikipedia lists it under Financials
 }
 # Companies filed under asset management that run bank or insurer balance
 # sheets: the three custody banks (deposit-taking banks), and managers that
@@ -170,6 +221,22 @@ DCF_HIGH_DEBT_WEIGHT = 0.5
 # Warn when WACC is within this distance of terminal growth: the terminal
 # value formula divides by (WACC - g), which explodes as that gap shrinks.
 MIN_WACC_GROWTH_GAP = 0.01
+# Mid-year convention: a year's cash arrives through the year, not all on
+# 31 December, so each year is discounted from its middle (year 1 at 0.5
+# years, year 2 at 1.5...). The terminal value is discounted the same way,
+# since it is the value of mid-year cash flows from year 11 on. Standard in
+# banking models; it raises value by roughly half a year's discount rate.
+MID_YEAR = True
+DISCOUNT_SHIFT = 0.5 if MID_YEAR else 0.0
+# Bull / base / bear scenarios. Each shifts the starting revenue growth (in
+# percentage points) and scales the terminal FCF margin. Base = the model as
+# built from history. These are round, symmetric stress tests, not forecasts:
+# change them to your own view of the company.
+SCENARIOS = {
+    "Bear": {"growth_shift": -0.05, "margin_scale": 0.85},
+    "Base": {"growth_shift": 0.0, "margin_scale": 1.0},
+    "Bull": {"growth_shift": 0.05, "margin_scale": 1.15},
+}
 # Comparable companies (comps.py). Up to 8 peers from the same Yahoo
 # industry, the closest in market cap; a multiple needs at least 3 peers with
 # a positive value, or a "median" is just one or two companies.

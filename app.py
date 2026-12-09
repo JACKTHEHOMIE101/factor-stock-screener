@@ -30,7 +30,7 @@ def load():
         return None, None, None
     scores = pd.read_csv(config.SCORES_FILE, index_col=0)
     metrics = pd.read_csv(config.METRICS_FILE, index_col=0)
-    excl_path = config.CACHE_DIR / "exclusions.csv"
+    excl_path = config.EXCLUSIONS_FILE
     excluded = pd.read_csv(excl_path) if excl_path.exists() else pd.DataFrame()
     return scores, metrics, excluded
 
@@ -81,7 +81,7 @@ view = ranked[ranked["sector"].isin(chosen)]
 # ---------------------------------------------------------------------------
 # Main page
 # ---------------------------------------------------------------------------
-st.title("Factor Equity Screener: S&P 500")
+st.title(f"Factor Equity Screener: {config.UNIVERSE_LABEL}")
 st.caption(f"Data as of {as_of} · Source: Yahoo Finance via yfinance · "
            "For research and learning only. Not investment advice.")
 

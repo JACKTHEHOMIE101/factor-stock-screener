@@ -47,7 +47,7 @@ class CompsUnavailable(Exception):
 
 def _peer_info(ticker: str) -> dict:
     """Yahoo's figures for one company, cached on disk for COMPS_CACHE_DAYS."""
-    path = PEER_CACHE / f"{ticker}.json"
+    path = config.ticker_file(PEER_CACHE, ticker)
     if path.exists():
         age = datetime.now() - datetime.fromtimestamp(path.stat().st_mtime)
         if age < timedelta(days=config.COMPS_CACHE_DAYS):

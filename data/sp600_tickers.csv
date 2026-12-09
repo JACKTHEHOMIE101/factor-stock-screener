@@ -1,0 +1,604 @@
+ticker,name,sector,sub_industry,cik,is_financial
+AAMI,Acadian Asset Management Inc.,Financials,Asset Management & Custody Banks,1748824,False
+AAP,"Advance Auto Parts, Inc.",Consumer Discretionary,Automotive Retail,1158449,False
+AAT,American Assets Trust,Real Estate,Diversified REITs,1500217,False
+ABCB,Ameris Bancorp,Financials,Regional Banks,351569,True
+ABG,Asbury Automotive Group,Consumer Discretionary,Automotive Retail,1144980,False
+ABM,"ABM Industries, Inc.",Industrials,Environmental & Facilities Services,771497,False
+ABR,Arbor Realty Trust,Financials,Mortgage REITs,1253986,True
+ACA,"Arcosa, Inc.",Industrials,Construction & Engineering,1739445,False
+ACAD,Acadia Pharmaceuticals,Health Care,Pharmaceuticals,1070494,False
+ACHC,Acadia Healthcare,Health Care,Health Care Facilities,1520697,False
+ACIW,ACI Worldwide,Information Technology,Application Software,935036,False
+ACLS,"Axcelis Technologies, Inc.",Information Technology,Semiconductor Materials & Equipment,1113232,False
+ACMR,"ACM Research, Inc.",Information Technology,Semiconductor Materials & Equipment,1680062,False
+ACT,"Enact Holdings, Inc.",Financials,Commercial & Residential Mortgage Finance,1823529,True
+ADAM,"Adamas Trust, Inc.",Real Estate,Mortgage REITs,1273685,True
+ADEA,"Adeia, Inc.",Information Technology,IT Consulting & Other Services,1803696,False
+ADIG,ADI Global Distribution,Information Technology,Electronic Equipment & Instruments,2105139,False
+ADMA,"ADMA Biologics, Inc.",Health Care,Biotechnology,1368514,False
+ADNT,Adient,Consumer Discretionary,Automotive Parts & Equipment,1670541,False
+ADT,ADT Inc.,Consumer Discretionary,Specialized Consumer Services,1703056,False
+ADUS,Addus HomeCare Corp.,Health Care,Health Care Services,1468328,False
+AEO,American Eagle Outfitters,Consumer Discretionary,Apparel Retail,919012,False
+AESI,"Atlas Energy Solutions, Inc.",Energy,Oil & Gas Equipment & Services,1984060,False
+AGNT,"eXp World Holdings, Inc.",Real Estate,Real Estate Services,1495932,False
+AGO,Assured Guaranty Ltd.,Financials,Property & Casualty Insurance,1273813,True
+AGX,"Argan, Inc.",Industrials,Construction & Engineering,100591,False
+AGYS,"Agilysys, Inc.",Information Technology,Application Software,78749,False
+AHCO,AdaptHealth Corp.,Health Care,Health Care Equipment,1725255,False
+AIN,Albany International Corp.,Industrials,Industrial Machinery & Supplies & Components,819793,False
+AIR,AAR Corp.,Industrials,Aerospace & Defense,1750,False
+AKR,Acadia Realty Trust,Real Estate,Retail REITs,899629,False
+ALG,Alamo Group,Industrials,Construction Machinery & Heavy Transportation Equipment,897077,False
+ALGT,Allegiant Travel Company,Industrials,Passenger Airlines,1362468,False
+ALHC,"Alignment Healthcare, Inc.",Health Care,Health Care Services,1832466,False
+ALKS,Alkermes plc,Health Care,Pharmaceuticals,1520262,False
+ALRM,"Alarm.Com, Inc.",Financials,Application Software,1459200,False
+AMN,"Amn Healthcare Services, Inc.",Health Care,Health Care Services,1142750,False
+AMPH,"Amphstar Pharmaceuticals, Inc.",Health Care,Pharmaceuticals,1297184,False
+AMR,"Alpha Metallurgical Resources, Inc.",Materials,Steel,1704715,False
+AMRX,Amneal Pharmaceuticals,Health Care,Pharmaceuticals,1723128,False
+AMSF,"Amerisafe, Inc.",Financials,Property & Casualty Insurance,1018979,True
+AMTM,Amentum,Industrials,Diversified Support Services,2011286,False
+ANDE,"The Andersons, Inc.",Consumer Staples,Food Distributors,821026,False
+ANIP,"ANI Pharmaceuticals, Inc.",Health Care,Pharmaceuticals,1023024,False
+AORT,Artivion,Health Care,Health Care Equipment,784199,False
+AOSL,"Alpha and Omega Semiconductor, Ltd.",Information Technology,Semiconductors,1387467,False
+APAM,"Artisan Partners Asset Management, Inc.",Financials,Asset Management & Custody Banks,1517302,False
+APLE,"Apple Hospitality REIT, Inc.",Real Estate,Hotel & Resort REITs,1418121,False
+APOG,"Apogee Enterprises, Inc.",Industrials,Building Products,6845,False
+ARCB,ArcBest Corp.,Industrials,Cargo Ground Transportation,894405,False
+ARLO,Arlo Technologies,Information Technology,Communications Equipment,1736946,False
+AROC,"Archrock, Inc.",Energy,Oil & Gas Equipment & Services,1389050,False
+ARR,Armour Residential REIT,Real Estate,Mortgage REITs,1428205,True
+ASO,Academy Sports + Outdoors,Consumer Discretionary,Other Specialty Retail,1817358,False
+ASTE,"Astec Industries, Inc.",Industrials,Construction Machinery & Heavy Transportation Equipment,792987,False
+ASTH,"Astrana Health, Inc.",Health Care,Health Care Facilities,1083446,False
+ATEN,"A10 Networks, Inc.",Information Technology,Systems Software,1580808,False
+ATMU,Atmus Filtration Technologies Inc.,Industrials,Industrial Machinery & Supplies & Components,1921963,False
+AUB,"Atlantic Union Bankshares, Corp.",Financials,Regional Banks,883948,True
+AVA,Avista Corporation,Utilities,Multi-Utilities,104918,False
+AWI,"Armstrong World Industries, Inc.",Industrials,Building Products,7431,False
+AWR,American States Water Company,Utilities,Water Utilities,1056903,False
+AX,"Axos Financial, Inc.",Financials,Regional Banks,1299709,True
+AZTA,"Azenta, Inc.",Health Care,Life Sciences Tools & Services,933974,False
+AZZ,"AZZ, Inc.",Industrials,Heavy Electrical Equipment,8947,False
+BANC,"Banc Of California, Inc.",Financials,Regional Banks,1169770,True
+BANF,Bancfirst Corp,Financials,Regional Banks,760498,True
+BANR,Banner Corporation,Financials,Regional Banks,946673,True
+BBT,Beacon Financial Corp.,Financials,Regional Banks,1108134,True
+BCC,Boise Cascade,Industrials,Building Products,1328581,False
+BCPC,Balchem Corporation,Materials,Specialty Chemicals,9326,False
+BFAM,Bright Horizons Family Solutions Inc.,Consumer Discretionary,Specialized Consumer Services,1437578,False
+BFH,"Bread Financial Holdings, Inc.",Financials,Consumer Finance,1101215,True
+BFS,"Saul Centers, Inc.",Real Estate,Retail REITs,907254,False
+BGC,"BGC Group, Inc.",Financials,Investment Banking & Brokerage,1094831,True
+BHE,"Benchmark Electronics, Inc.",Information Technology,Electronic Manufacturing Services,863436,False
+BJRI,"BJ's Restaurants, Inc.",Consumer Discretionary,Restaurants,1013488,False
+BKE,"The Buckle, Inc.",Consumer Discretionary,Apparel Retail,885245,False
+BKU,"BankUnited, Inc.",Financials,Regional Banks,1504008,True
+BL,"BlackLine Systems, Inc.",Information Technology,Application Software,1666134,False
+BLFS,"BioLife Solutions, Inc.",Health Care,Health Care Supplies,834365,False
+BLKB,Blackbaud,Information Technology,Application Software,1280058,False
+BMI,"Badger Meter, Inc.",Information Technology,Electronic Equipment & Instruments,9092,False
+BNL,"Broadstone Net Lease, Inc.",Real Estate,Industrial REITs,1424182,False
+BOH,Bank of Hawaii,Financials,Regional Banks,46195,True
+BOOT,"Boot Barn Holdings, Inc.",Consumer Discretionary,Apparel Retail,1610250,False
+BOX,"Box, Inc.",Information Technology,Application Software,1372612,False
+BRC,Brady Corporation,Industrials,Commercial Printing,746598,False
+BTU,"Peabody Energy, Inc.",Energy,Coal & Consumable Fuels,1064728,False
+BXMT,"Blackstone Mortgage Trust, Inc.",Financials,Mortgage REITs,1061630,True
+CACC,Credit Acceptance,Financials,Specialized Finance,885550,True
+CAG,Conagra Brands,Consumer Staples,Packaged Foods & Meats,23217,False
+CAKE,"The Cheesecake Factory, Inc.",Consumer Discretionary,Restaurants,887596,False
+CALM,"Cal-Maine Foods, Inc.",Consumer Staples,Packaged Foods & Meats,16160,False
+CALX,Calix,Information Technology,Application Software,1406666,False
+CALY,Callaway Golf Company,Consumer Discretionary,Leisure Products,837465,False
+CARG,CarGurus,Communication Services,Interactive Media & Services,1494259,False
+CASH,"Pathward Financial, Inc.",Financials,Regional Banks,907471,True
+CATY,Cathay General Bancorp,Financials,Regional Banks,861842,True
+CBRL,Cracker Barrel,Consumer Discretionary,Restaurants,1067294,False
+CBU,"Community Bank System, Inc.",Financials,Regional Banks,723188,True
+CC,Chemours,Materials,Diversified Chemicals,1627223,False
+CCOI,"Cogent Communications Holdings, Inc.",Communication Services,Alternative Carriers,1158324,False
+CCS,"Century Communities, Inc.",Consumer Discretionary,Homebuilding,1576940,False
+CE,Celanese,Materials,Specialty Chemicals,1306830,False
+CENT,Central Garden & Pet Company,Consumer Staples,Household Products,887733,False
+CENTA,Central Garden & Pet Company (Class A),Consumer Staples,Household Products,887733,False
+CENX,Century Aluminum Company,Materials,Aluminum,949157,False
+CERT,"Certara, Inc.",Health Care,Health Care Technology,1827090,False
+CFFN,Capitol Federal Savings Bank,Financials,Regional Banks,1490906,True
+CHCO,City Holding Company,Financials,Regional Banks,726854,True
+CHEF,"Chefs' Warehouse, Inc.",Consumer Staples,Food Distributors,1517175,False
+CLSK,"CleanSpark, Inc.",Information Technology,Internet Services & Infrastructure,827876,False
+CNK,"Cinemark Holdings, Inc.",Communication Services,Movies & Entertainment,1385280,False
+CNMD,CONMED Corporation,Health Care,Health Care Equipment,816956,False
+CNR,"Core Natural Resources, Inc.",Energy,Coal & Consumable Fuels,1710366,False
+CNS,"Cohen & Steers, Inc.",Financials,Asset Management & Custody Banks,1284812,False
+CNXC,Concentrix,Industrials,Data Processing & Outsourced Services,1803599,False
+CNXN,"PC Connection, Inc.",Information Technology,Technology Distributors,1050377,False
+COCO,The Vita Coco Company,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,1482981,False
+COHU,"Cohu, Inc.",Information Technology,Semiconductor Materials & Equipment,21535,False
+COLL,"Collegium Pharmaceutical, Inc.",Health Care,Pharmaceuticals,1267565,False
+CON,"Concentra Group Holdings Parent, Inc.",Health Care,Health Care Services,2014596,False
+CORT,Corcept Therapeutics Incorporated,Health Care,Pharmaceuticals,1088856,False
+COTY,Coty,Consumer Staples,Personal Care Products,1024305,False
+CPB,The Campbell's Company,Consumer Staples,Packaged Foods & Meats,16732,False
+CPF,Central Pacific Financial Corp.,Financials,Regional Banks,701347,True
+CPK,Chesapeake Utilities Corp.,Utilities,Gas Utilities,19745,False
+CRC,California Resources Corporation,Energy,Oil & Gas Exploration & Production,1609253,False
+CRGY,Crescent Energy Company,Energy,Oil & Gas Exploration & Production,1866175,False
+CRI,"Carter's, Inc.",Consumer Discretionary,"Apparel, Accessories & Luxury Goods",1060822,False
+CRK,"Comstock Resources, Inc.",Energy,Oil & Gas Exploration & Production,23194,False
+CRSR,Corsair Gaming,Information Technology,"Technology Hardware, Storage & Peripherals",1743759,False
+CRVL,CorVel Corporation,Health Care,Health Care Services,874866,False
+CSR,Centerspace Trust,Real Estate,Multi-Family Residential REITs,798359,False
+CSW,"CSW Industrials, Inc.",Industrials,Industrial Conglomerates,1624794,False
+CTS,CTS Corporation,Information Technology,Electronic Manufacturing Services,26058,False
+CUBI,"Customers Bancorp, Inc.",Financials,Regional Banks,1488813,True
+CURB,Curbline Properties Corp.,Real Estate,Retail REITs,2027317,False
+CVBF,CVB Financial Corp.,Financials,Regional Banks,354647,True
+CVCO,"Cavco Industries, Inc.",Consumer Discretionary,Homebuilding,278166,False
+CVI,"CVR Energy, Inc.",Energy,Oil & Gas Refining & Marketing,1376139,False
+CVSA,Covista Inc.,Consumer Discretionary,Education Services,730464,False
+CWEN,"Clearway Energy, Inc.",Utilities,Renewable Electricity,1567683,False
+CWK,Cushman & Wakefield plc,Real Estate,Real Estate Services,1628369,False
+CWST,"Casella Waste Systems, Inc.",Industrials,Environmental & Facilities Services,911177,False
+CWT,California Water Service Group,Utilities,Water Utilities,1035201,False
+CXM,"Sprinklr, Inc.",Information Technology,Application Software,1569345,False
+CXW,CoreCivic,Industrials,Diversified Support Services,1070985,False
+CZR,Caesars Entertainment,Consumer Discretionary,Casinos & Gaming,1590895,False
+DAN,Dana Incorporated,Consumer Discretionary,Automotive Parts & Equipment,26780,False
+DAVE,"Dave, Inc.",Financials,Consumer Finance,1841408,True
+DBD,Diebold Nixdorf,Information Technology,Electronic Equipment & Instruments,28823,False
+DCH,Dauch Corporation,Consumer Discretionary,Automotive Parts & Equipment,1062231,False
+DCOM,"Dime Community Bancshares, Inc.",Financials,Regional Banks,846617,True
+DEA,"Easterly Government Properties, Inc.",Real Estate,Office REITs,1622194,False
+DEI,Douglas Emmett,Real Estate,Office REITs,1364250,False
+DFH,"Dream Finders Homes, Inc.",Consumer Discretionary,Homebuilding,1825088,False
+DFIN,"Donnelley Financial Solutions, Inc.",Financials,Financial Exchanges & Data,1669811,False
+DGII,Digi International Inc.,Information Technology,Communications Equipment,854775,False
+DIOD,Diodes Incorporated,Information Technology,Semiconductors,29002,False
+DLX,Deluxe Corporation,Industrials,Commercial Printing,27996,False
+DMC,Del Monte Corporation,Consumer Staples,Packaged Foods & Meats,1047340,False
+DNOW,NOW Inc,Industrials,Trading Companies & Distributors,1599617,False
+DORM,"Dorman Products, Inc.",Consumer Discretionary,Automotive Parts & Equipment,868780,False
+DRH,DiamondRock Hospitality Company,Real Estate,Hotel & Resort REITs,1298946,False
+DV,DoubleVerify Holdings Inc.,Communication Services,Advertising,1819928,False
+DXC,DXC Technology,Information Technology,IT Consulting & Other Services,1688568,False
+DXPE,"DXP Enterprises, Inc.",Industrials,Trading Companies & Distributors,1020710,False
+EAT,"Brinker International, Inc.",Consumer Discretionary,Restaurants,703351,False
+EBC,"Eastern Bankshares, Inc.",Financials,Regional Banks,1810546,True
+ECG,"Everus Construction Group, Inc.",Industrials,Construction & Engineering,2015845,False
+ECPG,"Encore Capital Group, Inc.",Financials,Consumer Finance,1084961,True
+EFC,"Ellington Financial, Inc.",Financials,Specialized Finance,1411342,True
+EFOR,Everforth Inc.,Information Technology,IT Consulting & Other Services,890564,False
+EGBN,Eagle Bancorp Inc,Financials,Regional Banks,1050441,True
+EIG,"Employers Holdings, Inc.",Financials,Property & Casualty Insurance,1379041,True
+EMN,Eastman Chemical Company,Materials,Specialty Chemicals,915389,False
+ENOV,Enovis,Health Care,Health Care Equipment,1420800,False
+ENPH,Enphase Energy,Information Technology,Semiconductor Materials & Equipment,1463101,False
+ENR,Energizer,Consumer Staples,Household Products,1632790,False
+ENVA,"Enova International, Inc.",Financials,Consumer Finance,1529864,True
+EPAC,Enerpac Tool Group,Industrials,Industrial Machinery & Supplies & Components,6955,False
+EPAM,EPAM Systems,Information Technology,IT Consulting & Other Services,1352010,False
+EPC,Edgewell Personal Care,Consumer Staples,Household Products,1096752,False
+EPRT,"Essential Properties Realty Trust, Inc.",Real Estate,Diversified REITs,1728951,False
+ESE,ESCO Technologies Inc.,Industrials,Industrial Machinery & Supplies & Components,866706,False
+ESI,Element Solutions,Materials,Specialty Chemicals,1590714,False
+ETSY,Etsy,Consumer Discretionary,Broadline Retail,1370637,False
+EVTC,"EVERTEC, Inc.",Financials,Transaction & Payment Processing Services,1559865,False
+EXTR,"Extreme Networks, Inc.",Information Technology,Communications Equipment,1078271,False
+EYE,National Vision Holdings,Consumer Discretionary,Other Specialty Retail,1710155,False
+EZPW,"EZCORP, Inc.",Financials,Consumer Finance,876523,True
+FA,First Advantage Corporation,Industrials,Human Resource & Employment Services,1210677,False
+FBK,FB Financial Corp.,Financials,Regional Banks,1649749,True
+FBNC,First Bancorp (Southern Pines NC),Financials,Regional Banks,811589,True
+FBP,First BanCorp (Puerto Rico),Financials,Regional Banks,1057706,True
+FBRT,"Franklin BSP Realty Trust, Inc.",Real Estate,Mortgage REITs,1562528,True
+FCF,"First Commonwealth Financial, Corp.",Financials,Regional Banks,712537,True
+FCPT,"Four Corners Property Trust, Inc.",Real Estate,Other Specialized REITs,1650132,False
+FELE,Franklin Electric,Industrials,Industrial Machinery & Supplies & Components,38725,False
+FFBC,First Financial Bancorp,Financials,Regional Banks,708955,True
+FG,"F&G Annuities & Life, Inc.",Financials,Life & Health Insurance,1934850,True
+FHB,"First Hawaiian, Inc.",Financials,Regional Banks,36377,True
+FIBK,"First Interstate BancSystem, Inc.",Financials,Regional Banks,860413,True
+FIVN,"Five9, Inc.",Information Technology,Application Software,1288847,False
+FIZZ,National Beverage Corp.,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,69891,False
+FLO,Flowers Foods,Consumer Staples,Packaged Foods & Meats,1128928,False
+FMC,FMC Corporation,Materials,Fertilizers & Agricultural Chemicals,37785,False
+FORM,"FormFactor, Inc.",Information Technology,Semiconductor Materials & Equipment,1039399,False
+FOXF,Fox Factory,Consumer Discretionary,Automotive Parts & Equipment,1424929,False
+FRPT,Freshpet,Consumer Staples,Packaged Foods & Meats,1611647,False
+FSS,Federal Signal Corporation,Industrials,Construction Machinery & Heavy Transportation Equipment,277509,False
+FTDR,"Frontdoor, Inc.",Consumer Discretionary,Specialized Consumer Services,1727263,False
+FTRE,Fortrea,Health Care,Biotechnology,1965040,False
+FUL,H.B. Fuller Company,Materials,Specialty Chemicals,39368,False
+FULT,Fulton Financial Corporation,Financials,Regional Banks,700564,True
+FUN,Six Flags,Consumer Discretionary,Leisure Facilities,1999001,False
+GBX,"The Greenbrier Companies, Inc.",Industrials,Construction Machinery & Heavy Transportation Equipment,923120,False
+GEO,"GEO Group, Inc.",Industrials,Environmental & Facilities Services,923796,False
+GFF,Griffon Corporation,Industrials,Building Products,50725,False
+GIII,"G-III Apparel Group, Ltd.",Consumer Discretionary,"Apparel, Accessories & Luxury Goods",821002,False
+GKOS,Glaukos Corp.,Health Care,Health Care Equipment,1192448,False
+GNL,"Global Net Lease, Inc.",Real Estate,Diversified REITs,1526113,False
+GNW,"Genworth Financial, Inc.",Financials,Multi-line Insurance,1276520,True
+GO,Grocery Outlet,Consumer Staples,Food Retail,1771515,False
+GOLF,Acushnet Company,Consumer Discretionary,Leisure Products,1672013,False
+GPI,"Group 1 Automotive, Inc.",Consumer Discretionary,Automotive Retail,1031203,False
+GPOR,Gulfport Energy Corporation,Energy,Oil & Gas Exploration & Production,874499,False
+GRBK,"Green Brick Partners, Inc.",Consumer Discretionary,Homebuilding,1373670,False
+GSHD,"Goosehead Insurance, Inc.",Financials,Insurance Brokers,1726978,False
+GT,Goodyear Tire and Rubber Company,Consumer Discretionary,Tires & Rubber,42582,False
+GTES,Gates Corporation,Industrials,Industrial Machinery & Supplies & Components,1718512,False
+GTM,ZoomInfo,Communication Services,Interactive Media & Services,1794515,False
+GTY,Getty Realty Corp.,Real Estate,Retail REITs,1052752,False
+GVA,"Granite Construction, Inc.",Industrials,Construction & Engineering,861459,False
+HAFC,Hanmi Financial Corporation,Financials,Regional Banks,1109242,True
+HASI,"Hannon Armstrong Sustainable Infrastructure Capital, Inc.",Financials,Specialized Finance,1561894,True
+HAYW,"Hayward Holdings, Inc.",Industrials,Electrical Components & Equipment,1834622,False
+HCC,"Warrior Met Coal, Inc.",Materials,Steel,1691303,False
+HCI,"HCI Group, Inc.",Financials,Property & Casualty Insurance,1400810,True
+HCSG,"Healthcare Services Group, Inc.",Industrials,Environmental & Facilities Services,731012,False
+HE,"Hawaiian Electric Industries, Inc.",Utilities,Electric Utilities,354707,False
+HFWA,Heritage Financial Corporation,Financials,Regional Banks,1046025,True
+HIW,Highwoods Properties,Real Estate,Office REITs,921082,False
+HLIT,Harmonic Inc.,Information Technology,Communications Equipment,851310,False
+HLX,"Helix Energy Solutions Group, Inc.",Energy,Oil & Gas Equipment & Services,866829,False
+HMN,Horace Mann Educators Corporation,Financials,Multi-line Insurance,850141,True
+HNI,HNI Corporation,Industrials,Office Services & Supplies,48287,False
+HOPE,"Hope Bancorp, Inc.",Financials,Regional Banks,1128361,True
+HP,"Helmerich & Payne, Inc.",Energy,Oil & Gas Drilling,46765,False
+HRMY,"Harmony Biosciences Holdings, Inc.",Health Care,Biotechnology,1802665,False
+HSTM,"HealthStream, Inc.",Health Care,Health Care Technology,1095565,False
+HTH,Hilltop Holdings Inc.,Financials,Regional Banks,1265131,True
+HTLD,"Heartland Express, Inc.",Industrials,Cargo Ground Transportation,799233,False
+HTO,H2O America,Utilities,Water Utilities,766829,False
+HUBG,"Hub Group, Inc.",Industrials,Air Freight & Logistics,940942,False
+HWKN,"Hawkins, Inc.",Materials,Commodity Chemicals,46250,False
+HZO,"MarineMax, Inc.",Consumer Discretionary,Other Specialty Retail,1057060,False
+IART,Integra Lifesciences Holdings,Health Care,Health Care Equipment,917520,False
+IBP,"Installed Building Products, Inc.",Consumer Discretionary,Homebuilding,1580905,False
+ICHR,"Ichor Holdings, Ltd.",Information Technology,Semiconductor Materials & Equipment,1652535,False
+ICUI,ICU Medical,Health Care,Health Care Supplies,883984,False
+IIPR,"Innovative Industrial Properties, Inc.",Real Estate,Industrial REITs,1677576,False
+INDB,Independent Bank Corp.,Financials,Regional Banks,776901,True
+INDV,Indivior,Health Care,Pharmaceuticals,1625297,False
+INSP,"Inspire Medical Systems, Inc.",Health Care,Health Care Equipment,1609550,False
+INSW,"International Seaways, Inc.",Energy,Oil & Gas Storage & Transportation,1679049,False
+INVA,"Innoviva, Inc.",Health Care,Pharmaceuticals,1080014,False
+INVX,"Innovex International, Inc.",Energy,Oil & Gas Equipment & Services,1042893,False
+IOSP,"Innospec, Inc.",Materials,Specialty Chemicals,1054905,False
+IPAR,"Inter Parfums, Inc.",Consumer Staples,Household Products,822663,False
+IRDM,Iridium Communications,Communication Services,Alternative Carriers,1418819,False
+ITGR,Integer Holdings Corporation,Health Care,Health Care Equipment,1114483,False
+ITRI,"Itron, Inc.",Information Technology,Electronic Equipment & Instruments,780571,False
+IVT,InvenTrust Properties,Real Estate,Retail REITs,1307748,False
+JBGS,JBG Smith,Real Estate,Office REITs,1689796,False
+JBLU,JetBlue,Industrials,Passenger Airlines,1158463,False
+JBSS,"John B. Sanfilippo & Son, Inc.",Consumer Staples,Packaged Foods & Meats,880117,False
+JBTM,JBT Marel Corporation,Industrials,Industrial Machinery & Supplies & Components,1433660,False
+JJSF,J&J Snack Foods Corp.,Consumer Staples,Packaged Foods & Meats,785956,False
+JOE,St. Joe Company,Real Estate,Real Estate Development,745308,False
+JXN,"Jackson Financial, Inc.",Financials,Life & Health Insurance,1822993,True
+KAI,Kadant Inc.,Industrials,Industrial Machinery & Supplies & Components,886346,False
+KALU,Kaiser Aluminum Corporation,Materials,Aluminum,811596,False
+KFY,Korn/Ferry International,Industrials,Human Resource & Employment Services,56679,False
+KGS,"Kodiak Gas Services, Inc.",Energy,Oil & Gas Equipment & Services,1767042,False
+KLIC,"Kulicke and Soffa Industries, Inc.",Information Technology,Semiconductor Materials & Equipment,56978,False
+KMPR,Kemper Corporation,Financials,Multi-line Insurance,860748,True
+KMT,Kennametal,Industrials,Industrial Machinery & Supplies & Components,55242,False
+KMX,"CarMax, Inc.",Consumer Discretionary,Automotive Retail,1170010,False
+KN,Knowles Corporation,Information Technology,Electronic Components,1587523,False
+KNTK,"Kinetik Holdings, Inc.",Energy,Oil & Gas Storage & Transportation,1692787,False
+KOP,"Koppers Holdings, Inc.",Materials,Commodity Chemicals,1315257,False
+KRMN,Karman Holdings,Industrials,Aerospace & Defense,2040127,False
+KSS,Kohl's Corp.,Consumer Discretionary,Broadline Retail,885639,False
+KTB,Kontoor Brands,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",1760965,False
+KWR,Quaker Chemical Corporation,Materials,Specialty Chemicals,81362,False
+LAUR,"Laureate Education, Inc.",Consumer Discretionary,Education Services,912766,False
+LAZ,Lazard,Financials,Diversified Capital Markets,1311370,False
+LBRT,"Liberty Energy, Inc.",Energy,Oil & Gas Equipment & Services,1694028,False
+LCII,LCI Industries,Consumer Discretionary,Automotive Parts & Equipment,763744,False
+LEU,Centrus Energy Corp.,Energy,Coal & Consumable Fuels,1065059,False
+LFST,Lifestance Health,Health Care,Health Care Services,1845257,False
+LGIH,LGI Homes,Consumer Discretionary,Homebuilding,1580670,False
+LIF,Life360,Information Technology,Application Software,1581760,False
+LGND,"Ligand Pharmaceuticals, Inc.",Health Care,Biotechnology,886163,False
+LKFN,Lakeland Financial,Financials,Regional Banks,721994,True
+LKQ,LKQ Corporation,Consumer Discretionary,Distributors,1065696,False
+LMAT,LeMaitre Vascular,Health Care,Health Care Equipment,1158895,False
+LNC,Lincoln Financial,Financials,Multi-line Insurance,59558,True
+LNN,Lindsay Corporation,Materials,Agricultural & Farm Machinery,836157,False
+LPG,Dorian LPG Ltd.,Energy,Oil & Gas Storage & Transportation,1596993,False
+LQDA,Liquidia Corporation,Health Care,Pharmaceuticals,1819576,False
+LQDT,"Liquidity Services, Inc.",Industrials,Diversified Support Services,1235468,False
+LRN,"Stride, Inc.",Consumer Discretionary,Education Services,1157408,False
+LTC,"LTC Properties, Inc.",Real Estate,Health Care REITs,887905,False
+LTH,"Life Time Group Holdings, Inc.",Consumer Discretionary,Leisure Facilities,1869198,False
+LUMN,Lumen Technologies,Communication Services,Alternative Carriers,18926,False
+LW,Lamb Weston,Consumer Staples,Packaged Foods & Meats,1679273,False
+LXP,Lexington Realty Trust,Real Estate,Diversified REITs,910108,False
+LYFT,"Lyft, Inc.",Industrials,Passenger Ground Transportation,1759509,False
+LZ,"LegalZoom.com, Inc.",Industrials,Research & Consulting Services,1286139,False
+LZB,"La-Z-Boy, Inc.",Consumer Discretionary,Home Furnishings,57131,False
+MAC,Macerich,Real Estate,Retail REITs,912242,False
+MAN,ManpowerGroup,Industrials,Human Resource & Employment Services,871763,False
+MARA,"MARA Holdings, Inc.",Information Technology,Internet Services & Infrastructure,1507605,False
+MATW,Matthews International Corporation,Consumer Discretionary,Specialized Consumer Services,63296,False
+MATX,"Matson, Inc.",Industrials,Marine Transportation,3453,False
+MBC,"MasterBrand, Inc.",Industrials,Building Products,1941365,False
+MBGL,"Mobility Global, Inc.",Industrials,Data Processing & Outsourced Services,2090312,False
+MBIN,Merchants Bancorp,Financials,Regional Banks,1629019,True
+MC,Moelis & Company,Financials,Investment Banking & Brokerage,1596967,True
+MCRI,"Monarch Casino & Resort, Inc.",Consumer Discretionary,Casinos & Gaming,907242,False
+MCY,Mercury General,Financials,Property & Casualty Insurance,64996,True
+MD,Pediatrix Medical Group,Health Care,Health Care Services,893949,False
+MDU,"MDU Resources Group, Inc.",Utilities,Multi-Utilities,67716,False
+MFP,"Midera Food Processing, Inc.",Industrials,Industrial Machinery & Supplies & Components,2088281,False
+MGEE,"MGE Energy, Inc.",Utilities,Electric Utilities,1161728,False
+MGY,"Magnolia Oil & Gas, Corp.",Energy,Oil & Gas Exploration & Production,1698990,False
+MHK,Mohawk Industries,Consumer Discretionary,Home Furnishings,851968,False
+MHO,"M/I Homes, Inc.",Consumer Discretionary,Homebuilding,799292,False
+MIR,"Mirion Technologies, Inc.",Information Technology,Electronic Equipment & Instruments,1809987,False
+MKTX,MarketAxess,Financials,Financial Exchanges & Data,1278021,False
+MLKN,"MillerKnoll, Inc.",Industrials,Office Services & Supplies,66382,False
+MMI,"Marcus & Millichap, Inc.",Real Estate,Real Estate Services,1578732,False
+MMSI,"Merit Medical Systems, Inc.",Health Care,Health Care Supplies,856982,False
+MPT,Medical Properties Trust,Real Estate,Health Care REITs,1287865,False
+MRCY,Mercury Systems,Industrials,Electrical Components & Equipment,1049521,False
+MRP,"Millrose Properties, Inc.",Real Estate,Single-Family Residential REITs,2017206,False
+MRTN,"Marten Transport, Ltd.",Industrials,Cargo Ground Transportation,799167,False
+MSEX,Middlesex Water Company,Utilities,Water Utilities,66004,False
+MSGK,MSG Knickerbockers Corp.,Communication Services,Movies & Entertainment,1636519,False
+MTCH,Match Group,Communication Services,Interactive Media & Services,891103,False
+MTH,Meritage Homes Corporation,Consumer Discretionary,Homebuilding,833079,False
+MTRN,Materion Corp.,Materials,Diversified Metals & Mining,1104657,False
+MTUS,Metallus Inc,Materials,Steel,1598428,False
+MTX,Minerals Technologies,Materials,Specialty Chemicals,891014,False
+MWA,Mueller Water Products,Industrials,Industrial Machinery & Supplies & Components,1350593,False
+MXL,"MaxLinear, Inc.",Information Technology,Semiconductors,1288469,False
+MYRG,"MYR Group, Inc.",Industrials,Construction & Engineering,700923,False
+NABL,"N-able, Inc.",Information Technology,Systems Software,1834488,False
+NATL,NCR Atleos,Financials,Transaction & Payment Processing Services,1974138,False
+NAVI,Navient,Financials,Consumer Finance,1593538,True
+NBHC,National Bank Holdings Corporation,Financials,Regional Banks,1475841,True
+NBTB,"NBT Bancorp, Inc.",Financials,Regional Banks,790359,True
+NE,Noble Corporation,Energy,Oil & Gas Drilling,1895262,False
+NEO,"NeoGenomics Laboratories, Inc.",Health Care,Health Care Services,1077183,False
+NEOG,Neogen,Health Care,Health Care Supplies,711377,False
+NGVT,"Ingevity, Corp.",Materials,Specialty Chemicals,1653477,False
+NHC,"National Healthcare, Corp.",Health Care,Health Care Facilities,1047335,False
+NHI,"National Health Investors, Inc.",Real Estate,Health Care REITs,877860,False
+NIC,Nicolet Bankshares,Financials,Regional Banks,1174850,True
+NMIH,"NMI Holdings, Inc.",Financials,Commercial & Residential Mortgage Finance,1547903,True
+NOG,"Northern Oil and Gas, Inc.",Energy,Oil & Gas Exploration & Production,1104485,False
+NPK,"National Presto Industries, Inc.",Industrials,Aerospace & Defense,80172,False
+NPO,"EnPro Industries, Inc.",Industrials,Industrial Machinery & Supplies & Components,1164863,False
+NSIT,"Insight Enterprises, Inc.",Industrials,Technology Distributors,932696,False
+NSP,Insperity,Industrials,Human Resource & Employment Services,1000753,False
+NSSC,Napco Security Technologies,Information Technology,Electronic Equipment & Instruments,69633,False
+NTCT,"NETSCOUT Systems, Inc.",Information Technology,Communications Equipment,1078075,False
+NTST,NETSTREIT Corp.,Real Estate,Retail REITs,1798100,False
+NWBI,"Northwest Bancshares, Inc.",Financials,Regional Banks,1471265,True
+NWL,Newell Brands,Consumer Discretionary,Housewares & Specialties,814453,False
+NWN,NW Natural,Utilities,Gas Utilities,1733998,False
+NX,Quanex Building Products Corporation,Industrials,Building Products,1423221,False
+NXRT,"NexPoint Residential Trust, Inc.",Real Estate,Multi-Family Residential REITs,1620393,False
+OFG,OFG Bancorp,Financials,Regional Banks,1030469,True
+OGN,Organon & Co.,Health Care,Pharmaceuticals,1821825,False
+OI,"O-I Glass, Inc.",Materials,"Metal, Glass & Plastic Containers",812074,False
+OII,"Oceaneering International, Inc.",Energy,Oil & Gas Equipment & Services,73756,False
+OMCL,Omnicell,Health Care,Health Care Technology,926326,False
+OPLN,"OPENLANE, Inc.",Industrials,Diversified Support Services,1395942,False
+OSIS,"OSI Systems, Inc.",Information Technology,Electronic Equipment & Instruments,1039065,False
+OSW,OneSpaWorld Holdings Limited,Consumer Discretionary,Leisure Facilities,1758488,False
+OTTR,Otter Tail Corporation,Utilities,Electric Utilities,1466593,False
+OUT,Outfront Media,Real Estate,Other Specialized REITs,1579877,False
+PAHC,Phibro Animal Health,Health Care,Pharmaceuticals,1069899,False
+PARR,"Par Pacific Holdings, Inc.",Energy,Oil & Gas Refining & Marketing,821483,False
+PAYC,Paycom,Industrials,Human Resource & Employment Services,1590955,False
+PAYO,Payoneer Global Inc.,Financials,Transaction & Payment Processing Services,1845815,False
+PATK,"Patrick Industries, Inc.",Consumer Discretionary,Automotive Parts & Equipment,76605,False
+PBH,Prestige Consumer Healthcare,Health Care,Pharmaceuticals,1295947,False
+PBI,"Pitney Bowes, Inc.",Industrials,Office Services & Supplies,78814,False
+PCRX,"Pacira BioSciences, Inc.",Health Care,Pharmaceuticals,1396814,False
+PDFS,"PDF Solutions, Inc.",Information Technology,Semiconductor Materials & Equipment,1120914,False
+PEB,Pebblebrook Hotel Trust,Real Estate,Hotel & Resort REITs,1474098,False
+PECO,Phillips Edison & Company,Real Estate,Retail REITs,1476204,False
+PENG,"Penguin Solutions, Inc.",Information Technology,Semiconductors,1616533,False
+PENN,Penn Entertainment,Consumer Discretionary,Casinos & Gaming,921738,False
+PFBC,Preferred Bank,Financials,Regional Banks,1492165,True
+PFS,"Provident Financial Services, Inc.",Financials,Regional Banks,1178970,True
+PGNY,"Progyny, Inc.",Health Care,Health Care Services,1551306,False
+PHIN,"PHINIA, Inc.",Consumer Discretionary,Automotive Retail,1968915,False
+PI,"Impinj, Inc.",Information Technology,Electronic Equipment & Instruments,1114995,False
+PIPR,Piper Sandler Companies,Financials,Investment Banking & Brokerage,1230245,True
+PJT,"PJT Partners, Inc.",Financials,Investment Banking & Brokerage,1626115,True
+PLAB,"Photronics, Inc.",Information Technology,Semiconductor Materials & Equipment,810136,False
+PLMR,"Palomar Holdings, Inc.",Financials,Property & Casualty Insurance,1761312,True
+PLUS,"ePlus, Inc.",Information Technology,Technology Distributors,1022408,False
+PLXS,Plexus Corp.,Information Technology,Electronic Manufacturing Services,785786,False
+PMT,PennyMac Mortgage Investment Trust,Real Estate,Mortgage REITs,1464423,True
+POOL,Pool Corporation,Consumer Discretionary,Distributors,945841,False
+POWI,Power Integrations,Information Technology,Semiconductors,833640,False
+POWL,"Powell Industries, Inc.",Industrials,Electrical Components & Equipment,80420,False
+PPLI,People Inc.,Communication Services,Interactive Media & Services,1800227,False
+PRDO,Perdoceo Education Corp.,Consumer Discretionary,Education Services,1046568,False
+PRG,"PROG Holdings, Inc.",Financials,Consumer Finance,1808834,True
+PRGO,Perrigo,Health Care,Pharmaceuticals,1585364,False
+PRGS,Progress Software Corporation,Information Technology,Systems Software,876167,False
+PRIM,Primoris Services Corporation,Industrials,Construction & Engineering,1361538,False
+PRK,Park National Corp.,Financials,Regional Banks,805676,True
+PRKS,United Parks & Resorts,Consumer Discretionary,Leisure Facilities,1564902,False
+PRLB,Protolabs,Industrials,Industrial Machinery & Supplies & Components,1443669,False
+PRSU,"Pursuit Attractions & Hospitality, Inc.",Consumer Discretionary,"Hotels, Resorts & Cruise Lines",884219,False
+PRVA,"Privia Health Group, Inc.",Health Care,Health Care Services,1759655,False
+PSMT,PriceSmart,Consumer Staples,Consumer Staples Merchandise Retail,1041803,False
+PTCT,"PTC Therapeutics, Inc.",Health Care,Pharmaceuticals,1070081,False
+PTEN,"Patterson-UTI Energy, Inc.",Energy,Oil & Gas Drilling,889900,False
+PTGX,"Protagonist Therapeutics, Inc.",Health Care,Biotechnology,1377121,False
+PTON,"Peloton Interactive, Inc.",Consumer Discretionary,Leisure Products,1639825,False
+PZZA,Papa John's Pizza,Consumer Discretionary,Restaurants,901491,False
+QDEL,QuidelOrtho,Health Care,Health Care Supplies,1906324,False
+QNST,"QuinStreet, Inc.",Communication Services,Interactive Media & Services,1117297,False
+QRVO,Qorvo,Information Technology,Semiconductors,1604778,False
+QTWO,"Q2 Holdings, Inc.",Information Technology,Application Software,1410384,False
+RAMP,"LiveRamp Holdings, Inc.",Information Technology,Application Software,733269,False
+RAL,Ralliant Corp,Information Technology,Electronic Equipment & Instruments,2041385,False
+RCUS,"Arcus Biosciences, Inc.",Health Care,Biotechnology,1724521,False
+RDN,"Radian Group, Inc.",Financials,Property & Casualty Insurance,890926,True
+RDNT,"RadNet, Inc.",Health Care,Health Care Services,790526,False
+RELY,Remitly,Financials,Transaction & Payment Processing Services,1782170,False
+RES,"RPC, Inc.",Energy,Oil & Gas Equipment & Services,742278,False
+REYN,Reynolds Consumer Products,Consumer Staples,Household Products,1786431,False
+REX,REX American Resources Corporation,Energy,Oil & Gas Refining & Marketing,744187,False
+REZI,"Resideo Technologies, Inc.",Industrials,Trading Companies & Distributors,1740332,False
+RHI,Robert Half,Industrials,Human Resource & Employment Services,315213,False
+RHP,Ryman Hospitality Properties,Real Estate,Hotel & Resort REITs,1040829,False
+RITM,Rithm Capital,Financials,Mortgage REITs,1556593,True
+RNG,"RingCentral, Inc.",Information Technology,Application Software,1384905,False
+RNST,Renasant Corp.,Financials,Regional Banks,715072,True
+ROAD,"Construction Partners, Inc.",Industrials,Construction & Engineering,1718227,False
+ROCK,"Gibraltar Industries, Inc.",Industrials,Building Products,912562,False
+ROG,Rogers Corporation,Information Technology,Electronic Components,84748,False
+RRR,"Red Rock Resorts, Inc.",Consumer Discretionary,Casinos & Gaming,1653653,False
+RSI,"Rush Street Interactive, Inc.",Consumer Discretionary,Casinos & Gaming,1793659,False
+RUN,Sunrun,Industrials,Building Products,1469367,False
+RUSHA,Rush Enterprises (Class A),Industrials,Construction Machinery & Heavy Transportation Equipment,1012019,False
+RUSHB,Rush Enterprises (Class B),Industrials,Construction Machinery & Heavy Transportation Equipment,1012019,False
+RXO,"RXO, Inc.",Industrials,Cargo Ground Transportation,1929561,False
+SAFE,"Safehold, Inc.",Real Estate,Other Specialized REITs,1095651,False
+SABR,Sabre,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",1597033,False
+SAFT,"Safety Insurance Group, Inc.",Financials,Property & Casualty Insurance,1172052,True
+SAH,"Sonic Automotive, Inc.",Consumer Discretionary,Automotive Retail,1043509,False
+SBCF,Seacoast Banking Corporation of Florida,Financials,Regional Banks,730708,True
+SBH,"Sally Beauty Holdings, Inc.",Consumer Discretionary,Other Specialty Retail,1368458,False
+SBSI,"Southside Bancshares, Inc.",Financials,Regional Banks,705432,True
+SCHL,Scholastic Corporation,Consumer Discretionary,Publishing,866729,False
+SCL,Stepan Company,Materials,Specialty Chemicals,94049,False
+SCSC,"ScanSource, Inc.",Information Technology,Technology Distributors,918965,False
+SDGR,"Schrödinger, Inc.",Health Care,Health Care Services,1490978,False
+SEDG,SolarEdge,Information Technology,Semiconductor Materials & Equipment,1419612,False
+SEI,"Solaris Energy Infrastructure, Inc.",Energy,Oil & Gas Equipment & Services,1697500,False
+SEZL,Sezzle,Financials,Transaction & Payment Processing Services,1662991,False
+SFBS,"ServisFirst Bancshares, Inc.",Financials,Regional Banks,1430723,True
+SFNC,Simmons First National Corporation,Financials,Regional Banks,90498,True
+SHAK,"Shake Shack, Inc.",Consumer Discretionary,Restaurants,1620533,False
+SHEN,Shenandoah Telecommunications Co,Communication Services,Wireless Telecommunication Services,354963,False
+SHO,"Sunstone Hotel Investors, Inc.",Real Estate,Hotel & Resort REITs,1295810,False
+SHOO,"Steven Madden, Ltd.",Consumer Discretionary,Footwear,913241,False
+SIG,Signet Jewelers,Consumer Discretionary,Other Specialty Retail,832988,False
+SKT,"Tanger Factory Outlet Centers, Inc.",Real Estate,Retail REITs,899715,False
+SKY,"Champion Homes, Inc.",Consumer Discretionary,Homebuilding,90896,False
+SKYW,"SkyWest, Inc.",Industrials,Passenger Airlines,793733,False
+SLG,SL Green Realty,Real Estate,Office REITs,1040971,False
+SLVM,Sylvamo Corp.,Materials,Paper Products,1856485,False
+SM,SM Energy Company,Energy,Oil & Gas Exploration & Production,893538,False
+SMP,"Standard Motor Products, Inc.",Consumer Discretionary,Automotive Parts & Equipment,93389,False
+SMPL,Simply Good Foods Company,Consumer Staples,Packaged Foods & Meats,1702744,False
+SNDR,Schneider National,Industrials,Cargo Ground Transportation,1692063,False
+SNEX,StoneX Group Inc.,Financials,Investment Banking & Brokerage,913760,True
+SONO,"Sonos, Inc.",Consumer Discretionary,Consumer Electronics,1314727,False
+SPHR,Sphere Entertainment,Communication Services,Movies & Entertainment,1795250,False
+SPNT,SiriusPoint Ltd.,Financials,Reinsurance,1576018,True
+SPSC,"SPS Commerce, Inc.",Information Technology,Application Software,1092699,False
+SRPT,Sarepta Therapeutics,Health Care,Biotechnology,873303,False
+STAA,STAAR Surgical Company,Health Care,Health Care Equipment,718937,False
+STBA,"S&T Bancorp, Inc.",Financials,Regional Banks,719220,True
+STC,Stewart Information Services Corporation,Financials,Property & Casualty Insurance,94344,True
+STEP,StepStone Group,Financials,Asset Management & Custody Banks,1796022,False
+STRA,"Strategic Education, Inc.",Consumer Discretionary,Education Services,1013934,False
+SUPN,"Supernus, Inc.",Health Care,Pharmaceuticals,1625297,False
+SXI,Standex International Corporation,Industrials,Industrial Machinery & Supplies & Components,310354,False
+SXT,Sensient Technologies,Materials,Specialty Chemicals,310142,False
+TALO,"Talos Energy, Inc.",Energy,Oil & Gas Exploration & Production,1724965,False
+TBBK,"The Bancorp, Inc.",Financials,Regional Banks,1295401,True
+TDC,Teradata,Information Technology,IT Consulting & Other Services,816761,False
+TDS,"Telephone and Data Systems, Inc.",Communication Services,Integrated Telecommunication Services,1051512,False
+TDW,"Tidewater, Inc.",Energy,Oil & Gas Equipment & Services,98222,False
+TENB,"Tenable, Inc.",Information Technology,Application Software,1660280,False
+TFIN,"Triumph Bancorp, Inc.",Financials,Regional Banks,1539638,True
+TFX,Teleflex,Health Care,Health Care Equipment,96943,False
+TGTX,"TG Therapeutics, Inc.",Health Care,Biotechnology,1001316,False
+THRM,Gentherm Incorporated,Consumer Discretionary,Automotive Parts & Equipment,903129,False
+TILE,"Interface, Inc.",Industrials,Office Services & Supplies,715787,False
+TMDX,"TransMedics Group, Inc.",Health Care,Health Care Equipment,1756262,False
+TMP,Tompkins Financial Corporation,Financials,Regional Banks,1005817,True
+TNC,Tennant Company,Industrials,Industrial Machinery & Supplies & Components,97134,False
+TNDM,Tandem Diabetes Care,Health Care,Health Care Equipment,1438133,False
+TPC,Tutor Perini Corporation,Industrials,Construction & Engineering,77543,False
+TR,"Tootsie Roll Industries, Inc.",Consumer Staples,Packaged Foods & Meats,98677,False
+TRIP,TripAdvisor,Communication Services,Interactive Media & Services,1526520,False
+TRMK,Trustmark Corp.,Financials,Regional Banks,36146,True
+TRN,"Trinity Industries, Inc.",Industrials,Construction Machinery & Heavy Transportation Equipment,99780,False
+TRNO,Terreno Realty Corporation,Real Estate,Industrial REITs,1476150,False
+TRST,TrustCo Bank Corp NY,Financials,Regional Banks,357301,True
+TRUP,Trupanion,Financials,Life & Health Insurance,1371285,True
+UA,Under Armour (Class C),Consumer Discretionary,"Apparel, Accessories & Luxury Goods",1336917,False
+UAA,Under Armour (Class A),Consumer Discretionary,"Apparel, Accessories & Luxury Goods",1336917,False
+UCB,"United Community Banks, Inc.",Financials,Regional Banks,857855,True
+UCTT,"Ultra Clean Holdings, Inc.",Information Technology,Semiconductor Materials & Equipment,1275014,False
+UE,Urban Edge Properties,Real Estate,Retail REITs,1611547,False
+UFCS,"United Fire Group, Inc.",Financials,Property & Casualty Insurance,101199,True
+UFPT,"UFP Technologies, Inc.",Health Care,Health Care Equipment,914156,False
+UNF,UniFirst Corporation,Industrials,Diversified Support Services,717954,False
+UNFI,United Natural Foods Inc,Consumer Staples,Food Retail,1020859,False
+UNIT,Uniti Group,Communication Services,Alternative Carriers,2020795,False
+UPBD,"Upbound Group, Inc.",Consumer Discretionary,Computer & Electronics Retail,933036,False
+UPWK,"Upwork, Inc.",Industrials,Human Resource & Employment Services,1627475,False
+URBN,"Urban Outfitters, Inc.",Consumer Discretionary,Apparel Retail,912615,False
+USLM,"United States Lime & Minerals, Inc.",Materials,Construction Materials,82020,False
+USPH,"U.S. Physical Therapy, Inc.",Health Care,Health Care Facilities,885978,False
+UTI,Universal Technical Institute,Consumer Discretionary,Education Services,1261654,False
+UTL,Unitil Corporation,Utilities,Electric Utilities,755001,False
+UVV,Universal Corporation,Consumer Staples,Tobacco,102037,False
+VAC,Marriott Vacations Worldwide,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",1524358,False
+VCEL,Vericel,Health Care,Biotechnology,887359,False
+VCTR,"Victory Capital Holdings, Inc.",Financials,Asset Management & Custody Banks,1570827,False
+VCYT,"Veracyte, Inc.",Health Care,Health Care Services,1384101,False
+VECO,Veeco Instruments Inc.,Information Technology,Semiconductor Materials & Equipment,103145,False
+VGNT,Versigent PLC,Consumer Discretionary,Other Specialty Retail,2078008,False
+VIR,"Vir Biotechnology, Inc.",Health Care,Biotechnology,1706431,False
+VIRT,"Virtu Financial, Inc.",Financials,Financial Exchanges & Data,1592386,False
+VRRM,Verra Mobility Corporation,Industrials,Data Processing & Outsourced Services,1682745,False
+VRTS,"Virtus Investment Partners, Inc.",Financials,Asset Management & Custody Banks,883237,False
+VSAT,"Viasat, Inc.",Information Technology,Communications Equipment,797721,False
+VSEC,VSE Corporation,Industrials,Aerospace & Defense,102752,False
+VSH,Vishay Intertechnology,Information Technology,Electronic Components,103730,False
+VSNT,"Versant Media Group, Inc.",Communication Services,Cable & Satellite,2067876,False
+VSTS,Vestis,Industrials,Diversified Support Services,1967649,False
+VSXY,Victoria's Secret,Consumer Discretionary,Apparel Retail,1856437,False
+VTOL,Bristow Group Inc.,Energy,Oil & Gas Equipment & Services,1525221,False
+VVX,"V2X, Inc.",Industrials,Aerospace & Defense,1601548,False
+VYX,NCR Voyix,Information Technology,IT Consulting & Other Services,70866,False
+WABC,Westamerica Bank,Financials,Regional Banks,311094,True
+WAFD,"WaFd, Inc.",Financials,Regional Banks,936528,True
+WAY,Waystar Holding Corp,Health Care,Health Care Technology,1990354,False
+WD,"Walker & Dunlop, Inc.",Financials,Commercial & Residential Mortgage Finance,1497770,True
+WDFC,WD-40 Company,Consumer Staples,Household Products,105132,False
+WEN,The Wendy's Company,Consumer Discretionary,Restaurants,30697,False
+WERN,Werner Enterprises,Industrials,Cargo Ground Transportation,793074,False
+WGO,"Winnebago Industries, Inc.",Consumer Discretionary,Automobile Manufacturers,107687,False
+WHD,"Cactus, Inc.",Energy,Oil & Gas Equipment & Services,1699136,False
+WINA,Winmark,Consumer Discretionary,Other Specialty Retail,908315,False
+WKC,World Kinect Corporation,Energy,Oil & Gas Refining & Marketing,789460,False
+WLY,John Wiley & Sons,Communication Services,Publishing,107140,False
+WOR,Worthington Enterprises,Industrials,Building Products,108516,False
+WRBY,Warby Parker,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",1504776,False
+WRLD,World Acceptance Corporation,Financials,Consumer Finance,108385,True
+WS,Worthington Steel,Materials,Steel,1968487,False
+WSBC,WesBanco,Financials,Regional Banks,203596,True
+WSC,WillScot Holdings Corp.,Industrials,Office Services & Supplies,1647088,False
+WSFS,WSFS Financial Corporation,Financials,Regional Banks,828944,True
+WT,"WisdomTree Investments, Inc.",Financials,Asset Management & Custody Banks,880631,False
+WU,Western Union,Financials,Transaction & Payment Processing Services,1365135,False
+WWW,"Wolverine World Wide, Inc.",Consumer Discretionary,Footwear,110471,False
+XHR,"Xenia Hotels & Resorts, Inc.",Real Estate,Hotel & Resort REITs,1616000,False
+XNCR,Xencor Inc,Health Care,Biotechnology,1326732,False
+XPEL,"XPEL, Inc.",Consumer Discretionary,Automotive Parts & Equipment,1767258,False
+YELP,"Yelp, Inc.",Communication Services,Interactive Media & Services,1345016,False
+YOU,"Clear Secure, Inc.",Information Technology,Application Software,1856314,False
+ZD,Ziff Davis,Communication Services,Advertising,1084048,False
+ZWS,Zurn Elkay Water Solutions Corp.,Industrials,Industrial Machinery & Supplies & Components,1439288,False

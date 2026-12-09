@@ -10,6 +10,7 @@ Rows, top to bottom:
   52-week trading range   what the market itself has paid this past year
   Comps: EV/EBITDA        25th to 75th percentile of peers' multiples
   Comps: P/E              same
+  DCF scenarios           bear to bull (config.SCENARIOS), base marked
   DCF                     WACC +/-1% and terminal growth +/-0.5%
                           (the middle 3x3 of the sensitivity table)
 
@@ -38,6 +39,9 @@ def ranges(i, r, c: dict | None) -> list[dict]:
             rows.append({"label": f"Comps: {name}\n{m['q1']:.1f}x to {m['q3']:.1f}x",
                          "low": m["price_q1"], "high": m["price_q3"],
                          "mid": m["price_median"]})
+    sc = r["scenarios"]
+    rows.append({"label": "DCF scenarios\nbear to bull", "low": min(sc.values()),
+                 "high": max(sc.values()), "mid": sc["Base"]})
     inner = r["sensitivity"].iloc[1:4, 1:4]     # WACC +/-1%, g +/-0.5%
     rows.append({"label": "DCF\nWACC ±1%, growth ±0.5%",
                  "low": float(inner.min().min()), "high": float(inner.max().max()),

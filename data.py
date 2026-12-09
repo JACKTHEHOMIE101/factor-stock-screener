@@ -165,7 +165,7 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
     config.FUNDAMENTALS_CACHE.mkdir(parents=True, exist_ok=True)
     rows, failures = {}, {}
     to_pull = [t for t in tickers
-               if not _is_fresh(config.FUNDAMENTALS_CACHE / f"{t}.json",
+               if not _is_fresh(config.ticker_file(config.FUNDAMENTALS_CACHE, t),
                                 config.FUNDAMENTALS_MAX_AGE_DAYS)]
     print(f"Fundamentals: {len(tickers) - len(to_pull)} cached, "
           f"{len(to_pull)} to pull.")
@@ -174,7 +174,7 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
         try:
             data = _fetch_one(t)
             data["pulled_at"] = datetime.now().isoformat(timespec="seconds")
-            (config.FUNDAMENTALS_CACHE / f"{t}.json").write_text(json.dumps(data))
+            config.ticker_file(config.FUNDAMENTALS_CACHE, t).write_text(json.dumps(data))
         except Exception as err:
             failures[t] = str(err)
         if i % 50 == 0 or i == len(to_pull):
@@ -182,7 +182,7 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
         time.sleep(config.PAUSE_SECONDS)
 
     for t in tickers:
-        path = config.FUNDAMENTALS_CACHE / f"{t}.json"
+        path = config.ticker_file(config.FUNDAMENTALS_CACHE, t)
         if path.exists() and t not in failures:
             rows[t] = json.loads(path.read_text())
 

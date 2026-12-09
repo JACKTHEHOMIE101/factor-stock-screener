@@ -15,7 +15,7 @@ import config
 import data
 import export_excel
 import scoring
-from universe import get_sp500
+from universe import get_universe
 
 
 def data_quality_report(df, cleaning_log, exclusions, failures, as_of):
@@ -81,7 +81,7 @@ def data_as_of(prices, df) -> str:
 
 
 def run():
-    universe = get_sp500()
+    universe = get_universe()
     tickers = universe["ticker"].tolist()
 
     prices = data.get_prices(tickers)
@@ -99,8 +99,8 @@ def run():
     # Save everything Phase 2 needs. The as-of stamp travels with the data.
     df["as_of"] = as_of
     df.to_csv(config.METRICS_FILE)
-    cleaning_log.to_csv(config.CACHE_DIR / "cleaning_log.csv", index=False)
-    exclusions.to_csv(config.CACHE_DIR / "exclusions.csv", index=False)
+    cleaning_log.to_csv(config.CLEANING_LOG_FILE, index=False)
+    exclusions.to_csv(config.EXCLUSIONS_FILE, index=False)
 
     data_quality_report(df, cleaning_log, exclusions, failures, as_of)
     print(f"\nSaved: {config.METRICS_FILE}")
@@ -112,7 +112,7 @@ def run():
         for _, r in extra.iterrows():
             print(f"  {r['ticker']:<6} {r['sector']:<24} {r['reason']}")
         exclusions = pd.concat([exclusions, extra], ignore_index=True)
-        exclusions.to_csv(config.CACHE_DIR / "exclusions.csv", index=False)
+        exclusions.to_csv(config.EXCLUSIONS_FILE, index=False)
 
     ranked["as_of"] = as_of
     ranked.to_csv(config.SCORES_FILE)
@@ -126,7 +126,7 @@ def run():
         print(f"Excel workbook saved: {path}")
     except PermissionError:
         # Windows locks a file while Excel has it open.
-        print("Could not save screener_results.xlsx: close it in Excel and re-run.")
+        print(f"Could not save {config.EXCEL_FILE.name}: close it in Excel and re-run.")
 
 
 def print_top(ranked, as_of):

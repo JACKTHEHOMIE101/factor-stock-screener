@@ -1,5 +1,5 @@
 """
-export_excel.py: build screener_results.xlsx from the scored data.
+export_excel.py: build screener_results_<universe>.xlsx from the scored data.
 
 Four sheets:
   Top 50          the best 50 by composite score
@@ -20,7 +20,7 @@ from openpyxl.utils import get_column_letter
 
 import config
 
-OUTPUT = config.ROOT / "screener_results.xlsx"
+OUTPUT = config.EXCEL_FILE
 
 # Rows 1-2 hold the title and as-of date; the table header is row 4.
 HEADER_ROW = 4
@@ -155,7 +155,7 @@ def export(metrics: pd.DataFrame, ranked: pd.DataFrame,
     sheets = build_sheets(metrics, ranked, exclusions)
     titles = {
         "Top 50": "Top 50 stocks by composite factor score",
-        "Full Universe": f"Full S&P 500 universe ({len(metrics)} stocks) with raw metrics",
+        "Full Universe": f"Full {config.UNIVERSE_LABEL} universe ({len(metrics)} stocks) with raw metrics",
         "Sector Summary": "Best stock and average scores by sector",
         "Excluded": f"Excluded stocks ({len(exclusions)}) and why",
     }

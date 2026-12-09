@@ -1,0 +1,401 @@
+ticker,name,sector,sub_industry,cik,is_financial
+AA,Alcoa,Materials,Aluminum,,False
+AAL,American Airlines Group,Industrials,Passenger Airlines,6201.0,False
+AAON,AAON,Industrials,Building Products,824142.0,False
+ACI,Albertsons,Consumer Staples,Food Retail,1646972.0,False
+ACM,AECOM,Industrials,Construction & Engineering,,False
+ADC,Agree Realty,Real Estate,Retail REITs,917251.0,False
+AEIS,Advanced Energy,Information Technology,Semiconductor Materials & Equipment,927003.0,False
+AFG,American Financial Group,Financials,Multi-line Insurance,,True
+AGCO,AGCO,Industrials,Agricultural & Farm Machinery,,False
+AGNC,AGNC Investment,Financials,Mortgage REITs,1423689.0,True
+AHR,American Healthcare REIT,Real Estate,Health Care REITs,1632970.0,False
+AIT,Applied Industrial Technologies,Industrials,Trading Companies & Distributors,109563.0,False
+ALGM,Allegro MicroSystems,Information Technology,Semiconductors,,False
+ALK,Alaska Air Group,Industrials,Passenger Airlines,766421.0,False
+ALLY,Ally Financial,Financials,Consumer Finance,,True
+ALSN,Allison Transmission,Industrials,Construction Machinery & Heavy Transportation Equipment,1411207.0,False
+ALV,Autoliv,Consumer Discretionary,Automotive Parts & Equipment,,False
+AM,Antero Midstream,Energy,Oil & Gas Storage & Transportation,,False
+AMG,Affiliated Managers Group,Financials,Asset Management & Custody Banks,,False
+AMH,American Homes 4 Rent,Real Estate,Single-Family Residential REITs,1562401.0,False
+AMKR,Amkor Technology,Information Technology,Semiconductors,,False
+AN,AutoNation,Consumer Discretionary,Automotive Retail,,False
+ANF,Abercrombie & Fitch,Consumer Discretionary,Apparel Retail,1018840.0,False
+APG,APi Group,Industrials,Construction & Engineering,1796209.0,False
+APPF,AppFolio,Information Technology,Application Software,1433195.0,False
+AR,Antero Resources,Energy,Oil & Gas Exploration & Production,,False
+ARMK,Aramark,Consumer Discretionary,Distributors,,False
+ARW,Arrow Electronics,Information Technology,Technology Distributors,,False
+ARWR,Arrowhead Pharmaceuticals,Health Care,Biotechnology,879407.0,False
+ASB,Associated Bank,Financials,Regional Banks,,True
+ASH,Ashland Inc.,Materials,Diversified Chemicals,,False
+ATI,ATI Inc.,Industrials,Aerospace & Defense,1018963.0,False
+ATR,AptarGroup,Materials,"Metal, Glass & Plastic Containers",,False
+AVAV,AeroVironment,Industrials,Aerospace & Defense,1368622.0,False
+AVNT,Avient,Materials,Specialty Chemicals,,False
+AVT,Avnet,Information Technology,Technology Distributors,,False
+AVTR,Avantor,Health Care,Life Sciences Tools & Services,1722482.0,False
+AXTA,Axalta,Materials,Specialty Chemicals,,False
+AYI,Acuity Inc.,Industrials,Electrical Components & Equipment,,False
+BAH,Booz Allen Hamilton,Industrials,Research & Consulting Services,1443646.0,False
+BBWI,"Bath & Body Works, Inc.",Consumer Discretionary,Other Specialty Retail,701985.0,False
+BC,Brunswick,Consumer Discretionary,Leisure Products,,False
+BCO,Brink's,Industrials,Security & Alarm Services,,False
+BDC,Belden Inc.,Information Technology,Electronic Components,913142.0,False
+BHF,Brighthouse Financial,Financials,Life & Health Insurance,,True
+BILL,Bill Holdings,Information Technology,Application Software,1786352.0,False
+BIO,Bio-Rad Laboratories,Health Care,Life Sciences Tools & Services,12208.0,False
+BJ,BJ's Wholesale Club,Consumer Staples,Consumer Staples Merchandise Retail,,False
+BMRN,BioMarin Pharmaceutical,Health Care,Biotechnology,1048477.0,False
+BRKR,Bruker,Health Care,Health Care Equipment,,False
+BROS,Dutch Bros Inc.,Consumer Discretionary,Restaurants,1866581.0,False
+BRX,Brixmor Property Group,Real Estate,Retail REITs,,False
+BSY,Bentley Systems,Information Technology,Application Software,1031308.0,False
+BTSG,BrightSpring Health Services,Health Care,Health Care Services,1865782.0,False
+BURL,Burlington Stores,Consumer Discretionary,Apparel Retail,1579298.0,False
+BWA,BorgWarner,Consumer Discretionary,Automotive Parts & Equipment,908255.0,False
+BWXT,BWX Technologies,Industrials,Aerospace & Defense,,False
+BYD,Boyd Gaming,Consumer Discretionary,Casinos & Gaming,,False
+CACI,CACI International,Industrials,Diversified Support Services,,False
+CAR,Avis Budget Group,Industrials,Passenger Ground Transportation,,False
+CART,Maplebear Inc.,Consumer Staples,Food Retail,1579091.0,False
+CAVA,Cava Group,Consumer Discretionary,Restaurants,1639438.0,False
+CBSH,Commerce Bancshares,Financials,Regional Banks,,True
+CBT,Cabot Corp,Materials,Diversified Chemicals,,False
+CCK,Crown Holdings,Materials,Paper & Plastic Packaging Products & Materials,,False
+CDE,Coeur Mining,Materials,Gold,215466.0,False
+CDP,COPT Defense Properties,Real Estate,Office REITs,860546.0,False
+CELH,Celsius Holdings,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,,False
+CFR,Frost Bank,Financials,Regional Banks,,True
+CG,Carlyle Group (The),Financials,Asset Management & Custody Banks,1527166.0,False
+CGNX,Cognex,Information Technology,Electronic Equipment & Instruments,,False
+CHDN,Churchill Downs Inc.,Consumer Discretionary,Casinos & Gaming,,False
+CHE,Chemed Corp.,Health Care,Health Care Services,,False
+CHH,Choice Hotels,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",,False
+CHRD,Chord Energy,Energy,Oil & Gas Exploration & Production,,False
+CHWY,Chewy,Consumer Discretionary,Other Specialty Retail,1766502.0,False
+CHYM,Chime Financial,Financials,Consumer Finance,1795586.0,True
+CLF,Cleveland-Cliffs,Materials,Steel,,False
+CLH,Clean Harbors,Industrials,Environmental & Facilities Services,,False
+CMC,Commercial Metals,Materials,Steel,,False
+CNH,CNH Industrial,Industrials,Agricultural & Farm Machinery,1567094.0,False
+CNM,Core & Main,Industrials,Trading Companies & Distributors,1856525.0,False
+CNO,CNO Financial Group,Financials,Life & Health Insurance,,True
+CNX,CNX Resources,Energy,Oil & Gas Exploration & Production,,False
+COKE,Coca-Cola Consolidated,Consumer Staples,Soft Drinks & Non-alcoholic Beverages,,False
+COLB,Columbia Banking System,Financials,Regional Banks,,True
+COLM,Columbia Sportswear,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",,False
+CORT,Corcept Therapeutics,Health Care,Pharmaceuticals,1088856.0,False
+CR,Crane,Industrials,Industrial Machinery & Supplies & Components,,False
+CRBG,Corebridge Financial,Financials,Asset Management & Custody Banks,1889539.0,False
+CROX,Crocs,Consumer Discretionary,Footwear,,False
+CRS,Carpenter Technology,Industrials,Industrial Machinery & Supplies & Components,17843.0,False
+CRUS,Cirrus Logic,Information Technology,Semiconductors,,False
+CSL,Carlisle Companies,Industrials,Building Products[5],,False
+CTRE,CareTrust REIT,Real Estate,Health Care REITs,1590717.0,False
+CTVA,Corteva,Materials,Fertilizers & Agricultural Chemicals,1755672.0,False
+CUBE,CubeSmart,Real Estate,Industrial REITs,,False
+CUZ,Cousins Properties,Real Estate,Office REITs,,False
+CVLT,CommVault Systems,Information Technology,Systems Software,,False
+CW,Curtiss-Wright,Industrials,Aerospace & Defense,,False
+CXT,Crane NXT,Information Technology,Electronic Equipment & Instruments,25445.0,False
+CYTK,Cytokinetics,Health Care,Biotechnology,1061983.0,False
+DAR,Darling Ingredients,Consumer Staples,Agricultural Products & Services,,False
+DBX,Dropbox,Information Technology,Application Software,,False
+DCI,Donaldson Company,Industrials,Industrial Machinery & Supplies & Components,,False
+DINO,HF Sinclair,Energy,Oil & Gas Refining & Marketing,,False
+DKS,Dick's Sporting Goods,Consumer Discretionary,Other Specialty Retail,,False
+DLB,Dolby,Information Technology,Application Software,,False
+DOCN,DigitalOcean,Information Technology,Internet Services & Infrastructure,1582961.0,False
+DOCS,Doximity,Health Care,Health Care Technology,,False
+DOCU,Docusign,Information Technology,Application Software,1261333.0,False
+DT,Dynatrace,Information Technology,Application Software,,False
+DTM,DT Midstream,Energy,Oil & Gas Storage & Transportation,,False
+DUOL,Duolingo,Consumer Discretionary,Education Services,1562088.0,False
+DY,Dycom Industries,Industrials,Construction & Engineering,67215.0,False
+EAT,Brinker International,Consumer Discretionary,Restaurants,703351.0,False
+EEFT,Euronet Worldwide,Financials,Transaction & Payment Processing Services,,False
+EGP,EastGroup Properties,Real Estate,Industrial REITs,,False
+EHC,Encompass Health,Health Care,Health Care Facilities,,False
+ELAN,Elanco,Health Care,Pharmaceuticals,1739104.0,False
+ELF,e.l.f. Beauty,Consumer Staples,Personal Care Products,1600033.0,False
+ELS,Equity Lifestyle Properties,Real Estate,Single-Family Residential REITs,,False
+ENS,EnerSys,Industrials,Electrical Components & Equipment,,False
+ENSG,Ensign Group,Health Care,Health Care Facilities,1125376.0,False
+ENTG,Entegris,Information Technology,Semiconductor Materials & Equipment,1101302.0,False
+EPR,EPR Properties,Real Estate,Other Specialized REITs,,False
+EQH,Equitable Holdings,Financials,Diversified Financial Services,1333986.0,True
+ESAB,ESAB,Industrials,Industrial Machinery & Supplies & Components,,False
+ESNT,Essent Group Ltd.,Financials,Commercial & Residential Mortgage Finance,,True
+EVR,Evercore,Financials,Investment Banking & Brokerage,,True
+EWBC,East West Bancorp,Financials,Regional Banks,,True
+EXEL,Exelixis,Health Care,Biotechnology,,False
+EXLS,EXL Service,Industrials,Data Processing & Outsourced Services,,False
+EXP,Eagle Materials,Materials,Construction Materials,,False
+EXPO,"Exponent, Inc.",Industrials,Research & Consulting Services,851520.0,False
+FAF,First American Financial Corporation,Financials,Property & Casualty Insurance,,True
+FBIN,Fortune Brands Innovations,Industrials,Building Products,1519751.0,False
+FCFS,FirstCash,Financials,Consumer Finance,,True
+FCN,FTI Consulting,Industrials,Research & Consulting Services,,False
+FFIN,First Financial Bankshares,Financials,Regional Banks,,True
+FHI,Federated Hermes,Financials,Asset Management & Custody Banks,,False
+FHN,First Horizon,Financials,Regional Banks,,True
+FIVE,Five Below,Consumer Discretionary,Other Specialty Retail,,False
+FLG,Flagstar Bank,Financials,Regional Banks,910073.0,True
+FLR,Fluor,Industrials,Construction & Engineering,,False
+FLS,Flowserve,Industrials,Industrial Machinery & Supplies & Components,,False
+FN,Fabrinet,Information Technology,Electronic Manufacturing Services,1408710.0,False
+FNB,FNB Corporation,Financials,Regional Banks,,True
+FND,Floor & Decor,Consumer Discretionary,Home Improvement Retail,1507079.0,False
+FNF,Fidelity National Financial,Financials,Property & Casualty Insurance,,True
+FORM,FormFactor,Information Technology,Semiconductor Materials & Equipment,1039399.0,False
+FOUR,Shift4,Financials,Transaction & Payment Processing Services,1794669.0,False
+FR,First Industrial Realty Trust,Real Estate,Industrial REITs,,False
+FTI,TechnipFMC,Energy,Oil & Gas Equipment & Services,1681459.0,False
+G,Genpact,Industrials,Data Processing & Outsourced Services,,False
+GAP,Gap Inc.,Consumer Discretionary,Apparel Retail,39911.0,False
+GATX,GATX,Industrials,Construction Machinery & Heavy Transportation Equipment,,False
+GBCI,Glacier Bancorp,Financials,Regional Banks,,True
+GEF,"Greif, Inc.",Materials,"Metal, Glass & Plastic Containers",,False
+GGG,Graco Inc.,Industrials,Industrial Machinery & Supplies & Components,,False
+GHC,Graham Holdings,Consumer Discretionary,Education Services,,False
+GKOS,Glaukos,Health Care,Health Care Equipment,1192448.0,False
+GLPI,Gaming and Leisure Properties,Real Estate,Other Specialized REITs,,False
+GME,GameStop,Consumer Discretionary,Computer & Electronics Retail,,False
+GMED,Globus Medical,Health Care,Health Care Equipment,,False
+GNTX,Gentex,Consumer Discretionary,Automotive Parts & Equipment,,False
+GPK,Graphic Packaging,Materials,Paper & Plastic Packaging Products & Materials,,False
+GWRE,Guidewire Software,Information Technology,Application Software,1528396.0,False
+GXO,GXO Logistics,Industrials,Air Freight & Logistics,,False
+H,Hyatt,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",,False
+HAE,Haemonetics,Health Care,Health Care Supplies,,False
+HALO,Halozyme,Health Care,Biotechnology,,False
+HGV,Hilton Grand Vacations,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",,False
+HIMS,Hims & Hers Health,Health Care,Health Care Services,1773751.0,False
+HL,Hecla Mining,Materials,Silver,719413.0,False
+HLI,Houlihan Lokey,Financials,Investment Banking & Brokerage,1302215.0,True
+HLNE,Hamilton Lane,Financials,Asset Management & Custody Banks,1433642.0,False
+HOG,Harley-Davidson,Consumer Discretionary,Motorcycle Manufacturers,,False
+HOMB,Home BancShares,Financials,Regional Banks,,True
+HQY,HealthEquity,Health Care,Managed Health Care,,False
+HR,Healthcare Realty Trust,Real Estate,Health Care REITs,1360604.0,False
+HRB,H&R Block,Consumer Discretionary,Specialized Consumer Services,,False
+HUBS,HubSpot,Information Technology,Application Software,1404655.0,False
+HWC,Hancock Whitney,Financials,Regional Banks,,True
+HXL,Hexcel,Industrials,Aerospace & Defense,,False
+HZN,Bright Horizon Energy Corporation,Utilities,Multi-Utilities,1130464.0,False
+IBOC,Intl Bancshares Corp,Financials,Regional Banks,,True
+IDA,Idacorp,Utilities,Electric Utilities,,False
+IDCC,InterDigital,Information Technology,Communications Equipment,1405495.0,False
+IESC,IES Holdings,Industrials,Construction & Engineering,1048268.0,False
+INGR,Ingredion,Consumer Staples,Agricultural Products & Services,,False
+IPGP,IPG Photonics,Information Technology,Electronic Manufacturing Services,,False
+IRT,Independence Realty Trust,Real Estate,Multi-Family Residential REITs,,False
+ITT,ITT Inc.,Industrials,Industrial Machinery & Supplies & Components,,False
+JAZZ,Jazz Pharmaceuticals,Health Care,Pharmaceuticals,,False
+JEF,Jefferies,Financials,Multi-Sector Holdings,,False
+JHX,James Hardie Industries,Materials,Construction Materials,1159152.0,False
+JLL,Jones Lang LaSalle,Real Estate,Real Estate Services,,False
+KBH,KB Home,Consumer Discretionary,Homebuilding,,False
+KBR,"KBR, Inc.",Industrials,Diversified Support Services,,False
+KD,Kyndryl,Information Technology,IT Consulting & Other Services,,False
+KEX,Kirby Corporation,Industrials,Marine Transportation,,False
+KNF,Knife River Corporation,Materials,Construction Materials,1955520.0,False
+KNSL,Kinsale Capital Group,Financials,Property & Casualty Insurance,,True
+KNX,Knight-Swift,Industrials,Cargo Ground Transportation,,False
+KRC,Kilroy Realty Corp,Real Estate,Office REITs,,False
+KRG,Kite Realty Group Trust,Real Estate,Retail REITs,,False
+KRYS,Krystal Biotech,Health Care,Biotechnology,1711279.0,False
+KTOS,Kratos Defense & Security Solutions,Industrials,Aerospace & Defense,1069258.0,False
+LAD,Lithia Motors,Consumer Discretionary,Automotive Retail,,False
+LAMR,Lamar Advertising Company,Real Estate,Other Specialized REITs,,False
+LEA,Lear,Consumer Discretionary,Automotive Parts & Equipment,,False
+LECO,Lincoln Electric,Industrials,Industrial Machinery & Supplies & Components,,False
+LFUS,Littelfuse,Information Technology,Electronic Components,,False
+LIVN,LivaNova,Health Care,Health Care Equipment,,False
+LNTH,Lantheus Holdings,Health Care,Health Care Supplies,,False
+LOPE,Grand Canyon Education,Consumer Discretionary,Education Services,,False
+LPX,Louisiana-Pacific,Industrials,Building Products,,False
+LSCC,Lattice Semiconductor,Information Technology,Semiconductors,,False
+LSTR,Landstar System,Industrials,Cargo Ground Transportation,,False
+M,Macy's,Consumer Discretionary,Broadline Retail,,False
+MANH,Manhattan Associates,Information Technology,Application Software,,False
+MAT,Mattel,Consumer Discretionary,Leisure Products,,False
+MEDP,Medpace,Health Care,Life Sciences Tools & Services,,False
+MIDD,Middleby,Industrials,Industrial Machinery & Supplies & Components,,False
+MKSI,MKS Inc.,Information Technology,Semiconductor Materials & Equipment,,False
+MLI,Mueller Industries,Industrials,Industrial Machinery & Supplies & Components,89439.0,False
+MMS,Maximus Inc.,Industrials,Data Processing & Outsourced Services,,False
+MOG-A,Moog Inc.,Industrials,Aerospace & Defense,67887.0,False
+MOH,Molina Healthcare,Health Care,Managed Health Care,1179929.0,False
+MORN,"Morningstar, Inc.",Financials,Financial Exchanges & Data,,False
+MP,MP Materials,Materials,Diversified Metals & Mining,1801368.0,False
+MSA,MSA Safety,Industrials,Office Services & Supplies,,False
+MSM,MSC Industrial Direct,Industrials,Trading Companies & Distributors,,False
+MTDR,Matador Resources,Energy,Oil & Gas Exploration & Production,,False
+MTG,MGIC Investment Corporation,Financials,Reinsurance,,True
+MTN,Vail Resorts,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",,False
+MTSI,MACOM Technology Solutions,Information Technology,Semiconductors,,False
+MTZ,MasTec,Industrials,Construction & Engineering,,False
+MUR,Murphy Oil,Energy,Oil & Gas Exploration & Production,,False
+MUSA,Murphy USA,Consumer Discretionary,Automotive Retail,,False
+MZTI,The Marzetti Company,Consumer Staples,Packaged Foods & Meats,57515.0,False
+NBIX,Neurocrine Biosciences,Health Care,Biotechnology,,False
+NEU,NewMarket Corporation,Materials,Specialty Chemicals,,False
+NFG,National Fuel Gas,Utilities,Gas Utilities,,False
+NJR,New Jersey Resources,Utilities,Gas Utilities,,False
+NLY,Annaly Capital Management,Financials,Mortgage REITs,,True
+NNN,NNN Reit,Real Estate,Retail REITs,,False
+NOV,NOV Inc.,Energy,Oil & Gas Equipment & Services,,False
+NOVT,Novanta,Information Technology,Electronic Equipment & Instruments,,False
+NTNX,Nutanix,Information Technology,Systems Software,1618732.0,False
+NVST,Envista Holdings,Health Care,Health Care Supplies,,False
+NVT,nVent Electric plc,Industrials,Electrical Components & Equipment,,False
+NXST,Nexstar Media Group,Communication Services,Broadcasting,,False
+NXT,Nextpower,Industrials,Electrical Components & Equipment,1852131.0,False
+NYT,New York Times Company,Communication Services,Publishing,,False
+OC,Owens Corning,Industrials,Building Products,,False
+OGE,OGE Energy,Utilities,Multi-Utilities,,False
+OGS,One Gas,Utilities,Gas Utilities,1587732.0,False
+OHI,Omega Healthcare Investors,Real Estate,Health Care REITs,,False
+OLED,Universal Display,Information Technology,Semiconductors,,False
+OLLI,Ollie's Bargain Outlet,Consumer Discretionary,Broadline Retail,,False
+ONB,Old National Bank,Financials,Regional Banks,,True
+ONTO,Onto Innovation,Information Technology,Semiconductor Materials & Equipment,,False
+OPCH,Option Care Health,Health Care,Health Care Facilities,,False
+ORA,Ormat Technologies,Utilities,Renewable Electricity,,False
+ORI,Old Republic International,Financials,Property & Casualty Insurance,,True
+OSK,Oshkosh,Industrials,Construction Machinery & Heavy Transportation Equipment,,False
+OVV,Ovintiv,Energy,Oil & Gas Exploration & Production,,False
+OZK,Bank OZK,Financials,Regional Banks,,True
+PAG,Penske Automotive Group,Consumer Discretionary,Automotive Retail,,False
+PATH,UiPath,Information Technology,Systems Software,1734722.0,False
+PAYC,"Paycom Software, Inc.",Industrials,Human Resource & Employment Services[25],1590955.0,False
+PB,Prosperity Bancshares,Financials,Regional Banks,,True
+PBF,PBF Energy,Energy,Oil & Gas Refining & Marketing,,False
+PCTY,Paylocity,Industrials,Human Resource & Employment Services,,False
+PEGA,Pegasystems,Information Technology,Application Software,1013857.0,False
+PEN,"Penumbra, Inc.",Health Care,Health Care Equipment,1321732.0,False
+PFGC,Performance Food Group,Consumer Staples,Food Distributors,,False
+PII,Polaris,Consumer Discretionary,Leisure Products,,False
+PINS,Pinterest,Communication Services,Interactive Media & Services[26],1506293.0,False
+PK,Park Hotels & Resorts,Real Estate,Hotel & Resort REITs,,False
+PLNT,Planet Fitness,Consumer Discretionary,Leisure Facilities,,False
+PNFP,Pinnacle Financial Partners,Financials,Regional Banks,2082866.0,True
+POR,Portland General Electric,Utilities,Electric Utilities,,False
+POST,Post Holdings,Consumer Staples,Packaged Foods & Meats,,False
+PPC,Pilgrim's Pride,Consumer Staples,Packaged Foods & Meats,,False
+PR,Permian Resources,Energy,Oil & Gas Exploration & Production,,False
+PRI,Primerica,Financials,Life & Health Insurance,,True
+PSN,Parsons Corporation,Industrials,Aerospace & Defense,275880.0,False
+PVH,PVH Corp.,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",,False
+QLYS,Qualys,Information Technology,Systems Software,,False
+R,Ryder,Industrials,Cargo Ground Transportation,,False
+RBA,RB Global,Industrials,Diversified Support Services,1046102.0,False
+RBC,RBC Bearings,Industrials,Industrial Machinery & Supplies & Components,1324948.0,False
+REXR,Rexford Industrial Realty,Real Estate,Industrial REITs,,False
+RGA,Reinsurance Group of America,Financials,Reinsurance,,True
+RGEN,Repligen,Health Care,Biotechnology,,False
+RGLD,Royal Gold,Materials,Gold,,False
+RH,RH,Consumer Discretionary,Homefurnishing Retail,,False
+RIG,Transocean Ltd.,Energy,Oil & Gas Drilling[29],1451505.0,False
+RLI,RLI Corp.,Financials,Property & Casualty Insurance,,True
+RMBS,Rambus,Information Technology,Semiconductors,917273.0,False
+RNR,RenaissanceRe,Financials,Reinsurance,,True
+ROIV,Roivant Sciences,Health Care,Biotechnology,1635088.0,False
+RPM,RPM International,Materials,Specialty Chemicals,,False
+RRC,Range Resources,Energy,Oil & Gas Exploration & Production,,False
+RRX,Regal Rexnord,Industrials,Electrical Components & Equipment,,False
+RS,"Reliance, Inc.",Materials,Steel,,False
+RYAN,Ryan Specialty,Financials,Insurance Brokers,1849253.0,False
+RYN,Rayonier,Real Estate,Timber REITs,,False
+SAIA,Saia,Industrials,Cargo Ground Transportation,,False
+SAIC,Science Applications Intl Corp,Industrials,Diversified Support Services,,False
+SANM,Sanmina Corporation,Information Technology,Electronic Manufacturing Services,897723.0,False
+SARO,StandardAero,Industrials,Aerospace & Defense,2025410.0,False
+SBRA,Sabra Health Care REIT,Real Estate,Health Care REITs,,False
+SCI,Service Corp Intl,Consumer Discretionary,Specialized Consumer Services,,False
+SEIC,SEI Investments Company,Financials,Asset Management & Custody Banks,,False
+SF,Stifel,Financials,Investment Banking & Brokerage,,True
+SFM,Sprouts Farmers Market,Consumer Staples,Food Retail,,False
+SGI,Somnigroup International,Consumer Discretionary,Home Furnishings,1206264.0,False
+SHC,Sotera Health,Health Care,Health Care Services,,False
+SIGI,Selective Insurance Group,Financials,Property & Casualty Insurance,,True
+SIRI,SiriusXM,Communication Services,Broadcasting,908937.0,False
+SITM,SiTime,Information Technology,Semiconductors,1451809.0,False
+SLAB,Silicon Labs,Information Technology,Semiconductors,,False
+SLGN,Silgan Holdings,Materials,"Metal, Glass & Plastic Containers",,False
+SLM,SLM Corp,Financials,Consumer Finance,,True
+SMG,Scotts Miracle-Gro Company,Materials,Fertilizers & Agricultural Chemicals,,False
+SMTC,Semtech,Information Technology,Semiconductors,88941.0,False
+SNX,TD Synnex,Information Technology,Technology Distributors,,False
+SOLS,Solstice Advanced Materials,Materials,Specialty Chemicals,2064953.0,False
+SON,Sonoco,Materials,Paper & Plastic Packaging Products & Materials,,False
+SPXC,SPX Technologies,Industrials,Industrial Machinery & Supplies & Components,88205.0,False
+SR,Spire,Utilities,Gas Utilities,,False
+SSB,South State Bank,Financials,Regional Banks,,True
+SSD,Simpson Manufacturing,Industrials,Building Products,,False
+ST,Sensata Technologies,Industrials,Electrical Components & Equipment,,False
+STAG,STAG Industrial,Real Estate,Industrial REITs,,False
+STRL,Sterling Infrastructure,Industrials,Construction & Engineering,874238.0,False
+STWD,Starwood Property Trust,Financials,Mortgage REITs,,True
+SUI,Sun Communities,Real Estate,Single-Family Residential REITs,912593.0,False
+SWX,Southwest Gas Corp,Utilities,Gas Utilities,,False
+SYNA,Synaptics,Information Technology,Semiconductors,,False
+TEX,Terex,Industrials,Construction Machinery & Heavy Transportation Equipment,,False
+THC,Tenet Health,Health Care,Health Care Facilities,,False
+THG,Hanover Insurance,Financials,Property & Casualty Insurance,,True
+THO,Thor Industries,Consumer Discretionary,Leisure Products,,False
+TKR,Timken,Industrials,Industrial Machinery & Supplies & Components,,False
+TLN,Talen Energy,Utilities,Independent Power Producers & Energy Traders,1622536.0,False
+TNL,Travel + Leisure Co.,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",,False
+TOL,Toll Brothers,Consumer Discretionary,Homebuilding,,False
+TOST,"Toast, Inc.",Financials,Transaction & Payment Processing Services,1650164.0,False
+TREX,Trex,Industrials,Building Products,,False
+TRU,TransUnion,Industrials,Research & Consulting Services,1552033.0,False
+TTC,Toro,Industrials,Agricultural & Farm Machinery,,False
+TTEK,Tetra Tech,Industrials,Construction & Engineering,,False
+TTMI,TTM Technologies,Information Technology,Electronic Manufacturing Services,1116942.0,False
+TXCP,Texas Capital Bancshares,Financials,Regional Banks,1077428.0,True
+TXNM,TXNM Energy,Utilities,Electric Utilities,1108426.0,False
+TXRH,Texas Roadhouse,Consumer Discretionary,Restaurants,,False
+UBSI,United Bankshares,Financials,Regional Banks,,True
+UFPI,UFP Industries,Industrials,Building Products,,False
+UGI,UGI Corp,Utilities,Gas Utilities,,False
+ULS,UL Solutions,Industrials,Research & Consulting Services,1901440.0,False
+UMBF,UMB Financial Corp.,Financials,Regional Banks,,True
+UNM,Unum,Financials,Life & Health Insurance,,True
+USFD,US Foods,Consumer Staples,Food Distributors,,False
+UTHR,United Therapeutics,Health Care,Biotechnology,,False
+VC,Visteon,Consumer Discretionary,Automotive Parts & Equipment,,False
+VFC,VF Corporation,Consumer Discretionary,"Apparel, Accessories & Luxury Goods",103379.0,False
+VIAV,Viavi Solutions,Information Technology,Communications Equipment,912093.0,False
+VICR,Vicor Corporation,Industrials,Electrical Components & Equipment,751978.0,False
+VLY,Valley Bank,Financials,Regional Banks,,True
+VMI,Valmont Industries,Industrials,Industrial Machinery & Supplies & Components,,False
+VNO,Vornado Realty Trust,Real Estate,Office REITs,,False
+VNOM,Viper Energy,Energy,Oil & Gas Storage & Transportation,2074176.0,False
+VNT,Vontier,Information Technology,Electronic Equipment & Instruments,,False
+VOYA,Voya Financial,Financials,Multi-Sector Holdings,,False
+VVV,Valvoline,Consumer Discretionary,Automotive Retail,,False
+WAL,Western Alliance Bancorporation,Financials,Regional Banks,1212545.0,True
+WCC,WESCO International,Industrials,Trading Companies & Distributors,,False
+WEX,WEX Inc.,Financials,Transaction & Payment Processing Services,,False
+WFRD,Weatherford International,Energy,Oil & Gas Equipment & Services,,False
+WH,Wyndham Hotels & Resorts,Consumer Discretionary,"Hotels, Resorts & Cruise Lines",,False
+WHR,Whirlpool Corporation,Consumer Discretionary,Household Appliances,106640.0,False
+WING,Wingstop,Consumer Discretionary,Restaurants,,False
+WLK,Westlake Corporation,Materials,Specialty Chemicals,,False
+WMG,Warner Music Group,Communication Services,Movies & Entertainment,1319161.0,False
+WMS,Advanced Drainage Systems,Industrials,Building Products,,False
+WPC,W. P. Carey,Real Estate,Diversified REITs,1025378.0,False
+WSO,Watsco,Industrials,Trading Companies & Distributors,,False
+WTFC,Wintrust Financial,Financials,Regional Banks,,True
+WTRG,Essential Utilities,Utilities,Water Utilities,,False
+WTS,Watts Water Technologies,Industrials,Building Products,,False
+WWD,"Woodward, Inc.",Industrials,Electrical Components & Equipment,,False
+XPO,"XPO, Inc.",Industrials,Cargo Ground Transportation,,False
+XRAY,Dentsply Sirona,Health Care,Health Care Supplies,818479.0,False
+YETI,Yeti Holdings,Consumer Discretionary,Leisure Products,,False
+ZION,Zions Bancorporation,Financials,Regional Banks,109380.0,True

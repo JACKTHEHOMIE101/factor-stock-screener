@@ -77,7 +77,8 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         ws.cell(6, 2 + k, y).font = BOLD
         ws.cell(6, 2 + k).alignment = Alignment(horizontal="right")
     rows = {"Revenue": (7, i.revenue), "Operating cash flow": (8, i.ocf),
-            "Capital spending": (9, i.capex), "Interest expense": (10, i.interest)}
+            "Capital spending": (9, i.capex), "Interest expense": (10, i.interest),
+            "Stock-based compensation": (11, i.sbc)}
     for label, (row, vals) in rows.items():
         ws.cell(row, 1, label)
         for k, v in enumerate(vals):
@@ -91,19 +92,21 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         "rf": 21, "beta": 22, "erp": 23, "kd": 24, "tax": 25, "g": 26,
         "g0": 27, "m0": 28, "m_long": 29, "rev": 30, "m_end": 31}.items()}
 
-    ws.cell(11, 1, "Unlevered free cash flow").font = BOLD
-    ws.cell(12, 1, "FCF margin")
-    ws.cell(13, 1, "Revenue growth")
+    ws.cell(12, 1, "Unlevered free cash flow").font = BOLD
+    ws.cell(13, 1, "FCF margin")
+    ws.cell(14, 1, "Revenue growth")
     for k, c in enumerate(hc):
-        ws[f"{c}11"] = f"={c}8+{c}9+{c}10*(1-{A['tax']})"
-        ws[f"{c}11"].number_format, ws[f"{c}11"].font = M, BOLD
-        ws[f"{c}11"].border = TOP
-        ws[f"{c}12"] = f"={c}11/{c}7"
-        ws[f"{c}12"].number_format = PCT
+        ws[f"{c}12"] = f"={c}8+{c}9+{c}10*(1-{A['tax']})-{c}11"
+        ws[f"{c}12"].number_format, ws[f"{c}12"].font = M, BOLD
+        ws[f"{c}12"].border = TOP
+        ws[f"{c}13"] = f"={c}12/{c}7"
+        ws[f"{c}13"].number_format = PCT
         if k:
-            ws[f"{c}13"] = f"={c}7/{hc[k - 1]}7-1"
-            ws[f"{c}13"].number_format = PCT
-    ws.cell(11, 9, "OCF + capex + interest x (1 - tax): cash for lenders AND "
+            ws[f"{c}14"] = f"={c}7/{hc[k - 1]}7-1"
+            ws[f"{c}14"].number_format = PCT
+    ws.cell(11, 9, "Paid in shares: no cash left, but shareholders were diluted, "
+                   "so it's treated as a cost").font = Font(italic=True, color="595959")
+    ws.cell(12, 9, "OCF + capex + interest x (1 - tax) - stock pay: cash for lenders AND "
                    "shareholders").font = Font(italic=True, color="595959")
 
     # ---------------- Assumptions ----------------
@@ -127,24 +130,46 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         "Effective rate: total tax / total pretax income over the history")
     put(26, "Terminal growth", config.TERMINAL_GROWTH, PCT, True,
         f"Growth forever after year {n}; keep at or below long-run GDP growth")
+    # Scenario switch: type Bear, Base or Bull in E16.
+    ws["D16"], ws["E16"] = "Scenario", r["scenario"]
+    ws["D16"].font, ws["E16"].font, ws["E16"].fill = BOLD, Font(bold=True, color="0000FF"), KEY_FILL
+    from openpyxl.worksheet.datavalidation import DataValidation
+    dv = DataValidation(type="list", formula1='"' + ",".join(config.SCENARIOS) + '"')
+    ws.add_data_validation(dv)
+    dv.add("E16")
+    ws["D17"], ws["E17"], ws["F17"] = "", "Growth shift", "Margin x"
+    for cc in ("E17", "F17"):
+        ws[cc].font = BOLD
+    for k, (name, sc) in enumerate(config.SCENARIOS.items()):
+        rr = 18 + k
+        ws[f"D{rr}"] = name
+        ws[f"E{rr}"], ws[f"F{rr}"] = sc["growth_shift"], sc["margin_scale"]
+        ws[f"E{rr}"].number_format, ws[f"F{rr}"].number_format = '+0%;-0%;0%', '0.00'
+        ws[f"E{rr}"].font = ws[f"F{rr}"].font = BLUE
+    pick = lambda c: f"INDEX(${c}$18:${c}$20,MATCH($E$16,$D$18:$D$20,0))"
+    ws["G16"] = "Pick one in E16"
+    ws["G16"].font = Font(italic=True, color="595959")
+
     n_span = n_hist - 1
     put(27, "Starting revenue growth",
         f"=MAX({config.MIN_START_GROWTH},MIN({config.MAX_START_GROWTH},"
-        f"({last}7/{first}7)^(1/{n_span})-1))", PCT, False,
+        f"({last}7/{first}7)^(1/{n_span})-1))+{pick('E')}", PCT, False,
         f"{n_span}-yr compound growth, capped at {config.MIN_START_GROWTH:.0%} to "
-        f"{config.MAX_START_GROWTH:.0%}. Type a number here to override.")
+        f"{config.MAX_START_GROWTH:.0%}, plus the scenario's shift. Type a number to override.")
     k = config.RECENT_MARGIN_YEARS
     r0 = hc[-k]
     put(28, f"Recent FCF margin (last {k} yrs)",
-        f"=SUM({r0}11:{last}11)/SUM({r0}7:{last}7)", PCT, False,
+        f"=SUM({r0}12:{last}12)/SUM({r0}7:{last}7)", PCT, False,
         "Where the margin is now: year 1 of the projection starts here")
     put(29, "Long-run FCF margin (all years)",
-        f"=SUM({first}11:{last}11)/SUM({first}7:{last}7)", PCT, False,
+        f"=SUM({first}12:{last}12)/SUM({first}7:{last}7)", PCT, False,
         "Total FCF / total revenue across all years: smooths out booms and busts")
     put(30, "Margin reversion by final year", config.MARGIN_REVERSION, '0%', True,
         "Share of the gap closed: 0% = recent margin forever, 100% = all-year average")
-    put(31, "Terminal FCF margin", f"={A['m0']}+({A['m_long']}-{A['m0']})*{A['rev']}",
-        PCT, False, f"Reached in year {n} and carried forever. Type a number here to override.")
+    put(31, "Terminal FCF margin",
+        f"=({A['m0']}+({A['m_long']}-{A['m0']})*{A['rev']})*{pick('F')}",
+        PCT, False, f"Reached in year {n} and carried forever, times the scenario's "
+        "margin factor. Type a number here to override.")
 
     w_raw = config.BETA_RAW_WEIGHT
     put(32, "Adjusted beta", f"={w_raw}*{A['beta']}+{round(1 - w_raw, 2)}*1", "0.00",
@@ -187,7 +212,7 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         ws[f"{c}44"] = f"={prev}44*(1+{c}43)"
         ws[f"{c}45"] = f"={A['m0']}+({A['m_end']}-{A['m0']})*({c}42-1)/{n - 1}"
         ws[f"{c}46"] = f"={c}44*{c}45"
-        ws[f"{c}47"] = f"=1/(1+{wacc})^{c}42"
+        ws[f"{c}47"] = f"=1/(1+{wacc})^({c}42-{config.DISCOUNT_SHIFT})"
         ws[f"{c}48"] = f"={c}46*{c}47"
         for rr, fmt in ((43, PCT), (44, M), (45, PCT), (46, M), (47, "0.000"), (48, M)):
             ws[f"{c}{rr}"].number_format = fmt
@@ -198,7 +223,10 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
                           "terminal growth (final year)").font = grey
     ws.cell(45, note_col, "Moves in a straight line from the recent margin to the "
                           "terminal margin").font = grey
-    ws.cell(47, note_col, "1 / (1 + WACC) ^ year: what $1 in that year is worth today").font = grey
+    ws.cell(47, note_col, "1 / (1 + WACC) ^ (year - 0.5): what $1 in that year is worth "
+                          "today, counted from mid-year (cash arrives through the year)"
+            if config.MID_YEAR else
+            "1 / (1 + WACC) ^ year: what $1 in that year is worth today").font = grey
     fc, lc = pc[0], pc[-1]
 
     # ---------------- Valuation ----------------
@@ -246,8 +274,8 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         for c in gcols:
             w_, g_ = f"$B{row}", f"{c}$67"
             ws[f"{c}{row}"] = (
-                f'=IF({w_}<={g_},"n/a",(SUMPRODUCT(${fc}$46:${lc}$46/(1+{w_})^${fc}$42:${lc}$42)'
-                f"+${lc}$46*(1+{g_})/({w_}-{g_})/(1+{w_})^{n}"
+                f'=IF({w_}<={g_},"n/a",(SUMPRODUCT(${fc}$46:${lc}$46/(1+{w_})^(${fc}$42:${lc}$42-{config.DISCOUNT_SHIFT}))'
+                f"+${lc}$46*(1+{g_})/({w_}-{g_})/(1+{w_})^({n}-{config.DISCOUNT_SHIFT})"
                 f"-{A['debt']}+{A['cash']}-{A['minority']})/{A['shares']})")
             ws[f"{c}{row}"].number_format = PRICE
     ws["E70"].fill = KEY_FILL      # centre = base case
@@ -259,7 +287,7 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     src_style = Font(size=9, color="595959")
     ws["H6"], ws["H15"] = "Source", "Source"
     ws["H6"].font = ws["H15"].font = BOLD
-    for row, item in ((7, "revenue"), (8, "ocf"), (9, "capex"), (10, "interest"),
+    for row, item in ((7, "revenue"), (8, "ocf"), (9, "capex"), (10, "interest"), (11, "sbc"),
                       (16, "price"), (17, "shares"), (18, "debt"), (19, "cash"),
                       (20, "minority"), (22, "beta")):
         ws.cell(row, 8, i.sources.get(item, "")).font = src_style
@@ -297,9 +325,16 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
         f"  - FCF margin moves from the last {config.RECENT_MARGIN_YEARS} years' level "
         f"{config.MARGIN_REVERSION:.0%} of the way back to the all-year average; it is not "
         "built up from costs.",
-        "  - Cash flows are discounted at year-end (no mid-year convention), which "
-        "slightly understates value.",
-        "  - Leases, pensions and stock-based compensation are not adjusted for.",
+        ("  - Cash flows, and the terminal value, are discounted from mid-year "
+         "(mid-year convention)." if config.MID_YEAR else
+         "  - Cash flows are discounted at year-end (no mid-year convention)."),
+        "  - Stock-based compensation is treated as a cash cost (subtracted from FCF).",
+        "  - Leases and pensions are not adjusted for.",
+        "",
+        "Scenarios (switch in DCF!E16): " + "; ".join(
+            f"{k} = growth {v['growth_shift']:+.0%} pts, terminal margin x{v['margin_scale']:g}"
+            for k, v in config.SCENARIOS.items()) + ". Values per share: " + ", ".join(
+            f"{k} ${v:,.2f}" for k, v in r["scenarios"].items()) + ".",
         "",
         "Comps: " + (f"peers chosen from {cr['how']}. All comps figures, the target's "
                      "included, are Yahoo's trailing 12 months, so both sides of each "
@@ -442,6 +477,12 @@ def _football_sheet(wb, i, rows, comps_cells, png):
             for cc, v in zip("BCD", vals):
                 if v is not None:
                     ws[f"{cc}{rr}"], ws[f"{cc}{rr}"].font = v, BLUE
+        elif label.startswith("DCF scenarios"):
+            vals = (row["low"], row["high"], row["mid"])
+            for cc, v in zip("BCD", vals):
+                ws[f"{cc}{rr}"], ws[f"{cc}{rr}"].font = v, BLUE
+            ws.cell(rr, 5, "Values from Python (each scenario is a full model run); "
+                           "switch DCF!E16 to see one live").font = Font(italic=True, color="595959")
         elif label.startswith("Comps"):
             ref = comps_cells["EV/EBITDA" if "EV/EBITDA" in label else "P/E"]
             ws[f"B{rr}"], ws[f"C{rr}"], ws[f"D{rr}"] = (
