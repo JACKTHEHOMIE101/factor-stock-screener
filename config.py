@@ -42,6 +42,10 @@ METRICS_FILE = CACHE_DIR / f"metrics_{UNIVERSE}.csv"    # cleaned output of Phas
 SCORES_FILE = CACHE_DIR / f"scores_{UNIVERSE}.csv"      # ranked output of Phase 2
 EXCEL_FILE = ROOT / f"screener_results_{UNIVERSE}.xlsx"
 EXCLUSIONS_FILE = CACHE_DIR / f"exclusions_{UNIVERSE}.csv"
+# A copy of the latest S&P 1500 results that IS on GitHub, so the hosted
+# dashboard has data (data/cache/ is not). Refreshed by publish.py.
+PUBLISHED_DIR = ROOT / "published"
+PUBLISHED_UNIVERSE = "sp1500"
 CLEANING_LOG_FILE = CACHE_DIR / f"cleaning_log_{UNIVERSE}.csv"
 
 

@@ -5,8 +5,11 @@ Run from the G:\\SCREENER folder:
     .\\.venv\\Scripts\\python.exe -m streamlit run app.py
 
 It only READS the results main.py saved in data/cache/. It never pulls data,
-so it opens instantly and every slider move is just arithmetic.
+so it opens instantly and every slider move is just arithmetic. Where there
+is no data/cache/ (the hosted site), it reads published/ instead.
 """
+
+import json
 
 import pandas as pd
 import streamlit as st
@@ -26,16 +29,24 @@ PCT_METRICS = {"fcf_yield", "roe", "op_margin", "mom_12_1", "mom_6",
 # ---------------------------------------------------------------------------
 @st.cache_data
 def load():
-    if not config.SCORES_FILE.exists():
-        return None, None, None
-    scores = pd.read_csv(config.SCORES_FILE, index_col=0)
-    metrics = pd.read_csv(config.METRICS_FILE, index_col=0)
-    excl_path = config.EXCLUSIONS_FILE
-    excluded = pd.read_csv(excl_path) if excl_path.exists() else pd.DataFrame()
-    return scores, metrics, excluded
+    """The latest run on this computer (data/cache/), or, where there is none
+    (the hosted site), the weekly copy publish.py puts in published/."""
+    if config.SCORES_FILE.exists():
+        files = (config.SCORES_FILE, config.METRICS_FILE, config.EXCLUSIONS_FILE)
+        info = {"label": config.UNIVERSE_LABEL, "published": None}
+    elif (config.PUBLISHED_DIR / "scores.csv").exists():
+        d = config.PUBLISHED_DIR
+        files = (d / "scores.csv", d / "metrics.csv", d / "exclusions.csv")
+        info = json.loads((d / "info.json").read_text())
+    else:
+        return None, None, None, None
+    scores = pd.read_csv(files[0], index_col=0)
+    metrics = pd.read_csv(files[1], index_col=0)
+    excluded = pd.read_csv(files[2]) if files[2].exists() else pd.DataFrame()
+    return scores, metrics, excluded, info
 
 
-scores, metrics, excluded = load()
+scores, metrics, excluded, info = load()
 if scores is None:
     st.error("No results yet. Run `.\\.venv\\Scripts\\python.exe main.py` first.")
     st.stop()
@@ -93,9 +104,31 @@ view = ranked[ranked["sector"].isin(chosen)]
 # ---------------------------------------------------------------------------
 # Main page
 # ---------------------------------------------------------------------------
-st.title(f"Factor Equity Screener: {config.UNIVERSE_LABEL}")
-st.caption(f"Data as of {as_of} · Source: Yahoo Finance via yfinance · "
+st.title(f"Factor Equity Screener: {info['label']}")
+st.caption(f"Data as of {as_of}"
+           + (f" · published {info['published']}, refreshed weekly" if info.get("published") else "")
+           + " · Sources: SEC EDGAR filings and Yahoo Finance · "
            "For research and learning only. Not investment advice.")
+
+with st.expander("About this project", expanded=bool(info.get("published"))):
+    st.markdown(
+        "A student-built factor screener for the S&P Composite 1500 (large, mid "
+        "and small US companies), written in Python.\n\n"
+        "- **How stocks are scored:** eleven measures in four groups (value, "
+        "quality, momentum, growth). Each stock is compared only with its own "
+        "sector, extreme values are capped, and the four groups are weighted "
+        "equally by default: change the weights in the sidebar.\n"
+        "- **Boom-and-bust companies** (memory chips, refiners, shipping...) are "
+        "judged on a normal year rather than a peak year, so a boom can't make "
+        "them look cheap. See the *Normal year* column.\n"
+        "- **Checked against filings:** the top stocks' numbers are compared with "
+        "their latest SEC 10-K/10-Q (*SEC check* column).\n"
+        "- **Tested honestly:** the *Backtest* page replays the screener monthly "
+        "since 2014 using only data public at the time. Result: about "
+        "market-level, not market-beating, with the limits spelled out.\n"
+        "- **Tracked live:** every day's top 25 is logged and checked against the "
+        "S&P 500 below.")
+    st.page_link("pages/1_Backtest.py", label="Open the backtest", icon="📈")
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Stocks scored", len(scores))

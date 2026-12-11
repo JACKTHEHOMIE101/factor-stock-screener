@@ -473,3 +473,23 @@ out or went bankrupt, so only 74% of 2014's members could be tested (97% by
 2026). Leaving them out usually flatters a backtest. Income and cash flow use
 the latest fiscal year, not trailing twelve months. S&P 500 only: there's no
 free membership history for the S&P 400 and 600.
+
+## Online dashboard (added 2026-12-11)
+
+The dashboard is hosted on Streamlit Community Cloud, straight from this
+repo. The live cache (`data/cache/`) is not on GitHub, so the hosted site
+reads `published/`: a weekly copy of the latest S&P 1500 results.
+
+**Weekly refresh** (after the daily run has finished), from `G:\SCREENER`:
+
+```
+.\.venv\Scripts\python.exe publish.py
+```
+
+It copies the latest results into `published/`, checks that your email
+(from SEC_USER_AGENT) is in none of the files, and commits and pushes
+`published/` and the two tracker logs, nothing else. The hosted site picks
+up the change within a minute or two.
+
+On your own computer the dashboard still reads `data/cache/` first, so it
+always shows your latest run.
