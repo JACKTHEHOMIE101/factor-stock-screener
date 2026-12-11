@@ -82,6 +82,12 @@ ICON = {"OK": "✓ agrees", "FLAG": "⚠ check filing", "ONE-TIME": "ℹ one-tim
 if "sec_check" not in ranked:
     ranked["sec_check"], ranked["sec_detail"] = "Not checked", "run main.py again"
 ranked["SEC"] = ranked["sec_check"].map(ICON).fillna("–")
+# Boom-and-bust companies are scored on a normal year (cycle_adjust.py).
+# The column shows normal profits as a share of the latest year's.
+ranked["Cycle"] = (ranked["cycle_k"].map(lambda k: "–" if pd.isna(k) else f"{k:.0%}")
+                   if "cycle_k" in ranked else "–")
+if "cycle_unchecked" in ranked:
+    ranked.loc[ranked["cycle_unchecked"].fillna(False).astype(bool), "Cycle"] = "? no SEC history"
 view = ranked[ranked["sector"].isin(chosen)]
 
 # ---------------------------------------------------------------------------
@@ -108,7 +114,7 @@ st.caption("Scores are sector-relative: 0 = sector average, +1 = one standard "
            "deviation better than sector peers. Click a column header to sort. "
            "Click a row to see that stock against its sector.")
 
-table = view[["rank", "Change", "name", "sector"] + config.FACTORS + ["Composite", "SEC"]]
+table = view[["rank", "Change", "name", "sector"] + config.FACTORS + ["Composite", "Cycle", "SEC"]]
 event = st.dataframe(
     table,
     width="stretch",
@@ -124,6 +130,13 @@ event = st.dataframe(
         "sector": "Sector",
         **{c: st.column_config.NumberColumn(c, format="%+.2f")
            for c in config.FACTORS + ["Composite"]},
+        "Cycle": st.column_config.TextColumn(
+            "Normal year", width="small",
+            help="Boom-and-bust companies only: normal-year profits as a share of the "
+                 "latest year's. Their value, quality and growth are scored on that "
+                 "normal year, so a boom can't make them look cheap. – = not adjusted. "
+                 "? = a cyclical industry, but the SEC history was too thin to "
+                 "check: treat its value score with suspicion."),
         "SEC": st.column_config.TextColumn(
             "SEC check", width="small",
             help=f"Top {config.SEC_CHECK_TOP_N} only. ✓ = Yahoo agrees with the latest "

@@ -386,3 +386,35 @@ Remove it: `Unregister-ScheduledTask -TaskName "Factor screener daily"`.
 | `football.py` | Draws the football field chart |
 | `app.py` | Streamlit dashboard |
 | `main.py` | Runs the pipeline, prints the data-quality report and the top 25 |
+
+
+## Boom-and-bust companies in the screener (added 2026-12-11)
+
+At the top of a boom, record profits make a cyclical stock look cheap, high
+quality and fast-growing all at once. Before this change Sandisk,
+International Seaways and Micron ranked #1-3 of the S&P 1500 for that reason.
+
+`cycle_adjust.py` now re-scores boom-and-bust companies on a normal year,
+using the same rules as the DCF (typical-year margin times trend-line sales):
+
+- **Who:** a cyclical industry, `CYCLICAL_TICKERS`, or margins that swing a
+  lot *and* had a boom followed by a bust in the last
+  `CYCLE_RECENT_BUST_YEARS` (so a company whose profits simply improved,
+  like Halozyme, isn't counted). Checked: every cyclical-industry stock plus
+  the top `CYCLE_CHECK_TOP_N` of a first scoring pass.
+- **How:** normal-year factor k = normal FCF / latest FCF, kept between 0.2
+  and 1.0. P/E and EV/EBITDA are divided by k, FCF yield and ROE multiplied
+  by it, operating margin scaled to the normal margin, and growth replaced
+  by the sales trend line's if that is lower. It only ever removes a boom's
+  flattery; it never pushes a stock up.
+- **Dashboard:** the "Normal year" column shows k. "? no SEC history" means
+  a cyclical company the check could not run on, usually because a capex or
+  revenue label is missing from its SEC data. Its value score is not
+  adjusted: treat it with suspicion.
+
+**The tracker's history changes method on 2026-12-11.** Snapshots before
+that date used unadjusted scores.
+
+Known gaps (Dec 2026): Royal Gold, Valero, APA, Phillips 66 and Dorian LPG
+show "?" because their SEC data is missing capex for recent years under
+the labels the screener reads.

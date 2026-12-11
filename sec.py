@@ -45,6 +45,10 @@ ANNUAL_TAGS = {
               # International Seaways files ship purchases here (net of any
               # sale proceeds; its values match the PP&E label where both exist).
               "PaymentsForProceedsFromProductiveAssets",
+              # Oil and gas producers (EOG, and Valero's latest year) file
+              # drilling and equipment spending under these.
+              "PaymentsToAcquireOilAndGasPropertyAndEquipment",
+              "PaymentsToAcquireOilAndGasProperty",
               # Last resort: some software companies (Veeva) only invest in
               # capitalized software, and report nothing as property/equipment.
               "PaymentsForSoftware"],

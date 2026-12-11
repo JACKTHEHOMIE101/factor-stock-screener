@@ -657,6 +657,22 @@ def _trend_growth(h: dict) -> float:
     return float(np.exp(slope) - 1)
 
 
+def _had_bust(h: dict, tax_rate: float) -> bool:
+    """A real cycle: some year above the normal margin, followed later by a
+    year below it. A company that went from losses to steadily higher
+    profits (Halozyme) swings a lot too, but that is improvement, not a
+    boom waiting to bust, so the swing test alone doesn't count it."""
+    m = [f / r for f, r in zip(_fcf_list(h, tax_rate), h["revenue"])]
+    normal = _normal_margin(h, tax_rate)
+    first_above = next((k for k, x in enumerate(m) if x > normal), None)
+    if first_above is None:
+        return False
+    # The bust must be recent: Halozyme's 2018-19 losses after a one-off 2017
+    # payment were followed by six steady years of 34-63% margins.
+    recent = len(m) - config.CYCLE_RECENT_BUST_YEARS
+    return any(x < normal for k, x in enumerate(m) if k > first_above and k >= recent)
+
+
 def _swing(h: dict, tax_rate: float) -> float | None:
     """How much the yearly FCF margin swings: standard deviation / |average|."""
     m = pd.Series(_fcf_list(h, tax_rate)) / pd.Series(h["revenue"])
@@ -681,7 +697,7 @@ def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
         reasons.append(f"industry ({sub_industry})")
     if ticker in config.CYCLICAL_TICKERS:
         reasons.append(f"listed in CYCLICAL_TICKERS ({config.CYCLICAL_TICKERS[ticker]})")
-    if swing is not None and swing >= config.CYCLE_SWING:
+    if swing is not None and swing >= config.CYCLE_SWING and _had_bust(h, tax_rate):
         reasons.append(f"its free-cash margin swings a lot ({swing:.1f}x its average, "
                        f"over {len(h['years'])} years)")
     out = {"cyclical": False, "swing": swing, "history": h, "peers": None,

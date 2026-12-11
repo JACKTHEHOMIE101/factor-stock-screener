@@ -15,6 +15,7 @@ import config
 import data
 import export_excel
 import sec_check
+import cycle_adjust
 import tracker
 import scoring
 from universe import get_universe
@@ -69,6 +70,24 @@ def data_quality_report(df, cleaning_log, exclusions, failures, as_of):
     print(line)
 
 
+def cycle_report(before: pd.Series, ranked: pd.DataFrame, cyc: pd.DataFrame):
+    """Which cyclical companies were adjusted, and how the top 25 changed."""
+    n = config.SNAPSHOT_TOP_N
+    print(f"  {len(cyc)} boom-and-bust companies found; "
+          f"{cyc['cycle_k'].notna().sum() if len(cyc) else 0} adjusted to a normal year.")
+    old = set(before.nsmallest(n).index)
+    new = set(ranked.nsmallest(n, "rank").index)
+    for label, ts in (("Left the top", old - new), ("Joined the top", new - old)):
+        if ts:
+            print(f"  {label} {n}: " + ", ".join(
+                f"{t} (#{int(before.get(t, 0))} -> #{int(ranked['rank'].get(t, 0))})"
+                for t in sorted(ts, key=lambda t: ranked["rank"].get(t, 9999))))
+    big = cyc[cyc["cycle_k"].notna()].sort_values("cycle_k").head(10) if len(cyc) else cyc
+    for t, a in big.iterrows():
+        print(f"    {t:6} normal year = {a['cycle_k']:.0%} of the latest "
+              f"(FY {a['cycle_latest_fy'][:4]}; {a['cycle_why']})")
+
+
 def data_as_of(prices, df) -> str:
     """When the data was PULLED, not when this script ran.
 
@@ -109,6 +128,23 @@ def run():
 
     # --- Phase 2: scoring ------------------------------------------------
     ranked, extra = scoring.score_universe(df, exclusions)
+
+    # Boom-and-bust companies are re-scored on a normal year (cycle_adjust.py):
+    # at a cycle's peak, record profits make them look cheap, high quality and
+    # fast-growing all at once.
+    print("\nChecking boom-and-bust companies against a normal year...")
+    check = (set(df.index[df["sub_industry"].isin(config.CYCLICAL_SUB_INDUSTRIES)])
+             | set(config.CYCLICAL_TICKERS)
+             | set(ranked.nsmallest(config.CYCLE_CHECK_TOP_N, "rank").index))
+    before = ranked["rank"].copy()
+    scored_df, cyc = cycle_adjust.adjust(df, check)
+    ranked, extra = scoring.score_universe(scored_df, exclusions)
+    ranked = ranked.join(cyc[["cycle_k", "cycle_why"]]) if len(cyc) else ranked
+    # Cyclical-industry stocks with no usable SEC history were not adjusted:
+    # mark them, so the dashboard shows "not checked" instead of a silent pass.
+    unchecked = cycle_adjust.no_history(df, cyc)
+    ranked["cycle_unchecked"] = ranked.index.isin(unchecked)
+    cycle_report(before, ranked, cyc)
     if len(extra):
         print(f"\nAlso dropped during scoring: {len(extra)}")
         for _, r in extra.iterrows():

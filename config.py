@@ -269,6 +269,10 @@ CYCLE_REVERSION_YEARS = 3
 # at least CYCLE_MIN_SWING_YEARS). Micron 2.3, Nucor 0.8, Marathon 0.75;
 # Motorola and Home Depot about 0.15.
 CYCLE_SWING = 0.5
+# ...and only if it has actually cycled: a year above its normal margin,
+# then a year below it within the last CYCLE_RECENT_BUST_YEARS. Otherwise a
+# company whose profits simply improved (Halozyme) counts as boom-and-bust.
+CYCLE_RECENT_BUST_YEARS = 5
 CYCLE_MIN_SWING_YEARS = 4
 CYCLICAL_SUB_INDUSTRIES = {
     "Oil & Gas Refining & Marketing", "Oil & Gas Exploration & Production",
@@ -293,6 +297,19 @@ CYCLE_MIN_YEARS = 6
 CYCLE_PEERS = {"SNDK": ["MU"],
                # APA Corp is a 2021 holding company: too little SEC history.
                "APA": ["DVN", "EOG", "OXY"]}
+# The screener judges boom-and-bust companies on a normal year
+# (cycle_adjust.py). It checks every stock in a cyclical industry plus the
+# top CYCLE_CHECK_TOP_N of a first scoring pass. The "normal year" factor
+# (normal FCF / latest FCF) is kept within CYCLE_K_RANGE.
+CYCLE_CHECK_TOP_N = 100
+# Upper end 1.0: the adjustment only removes a boom's flattery. It never
+# boosts a stock, because the margin-swing test also catches steady
+# companies with one odd year (Keurig Dr Pepper, Target), and pushing those
+# up as "in a bust" moved them into the top 25 for the wrong reason.
+CYCLE_K_RANGE = (0.2, 1.0)
+# Skip a company whose latest 10-K year in the SEC data is older than this:
+# ConocoPhillips' revenue tag stops in 2022, a boom year now long gone.
+CYCLE_MAX_AGE_DAYS = 550
 # Boom-and-bust businesses filed under a steady-looking industry.
 CYCLICAL_TICKERS = {"LPG": "gas shipping, filed as Oil & Gas Midstream"}
 # Sales are cyclical too: a refiner's revenue rises and falls with oil prices,
