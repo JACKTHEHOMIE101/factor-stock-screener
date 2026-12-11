@@ -428,3 +428,48 @@ royalty purchases), the cycle is measured on operating cash flow.
 Known gaps (Dec 2026): Cactus, Worthington Steel, Kodiak Gas, Noble and
 Atlas Energy show "? too little history": recent listings or spin-offs with
 under 6 years of filings and no peers set.
+
+## Backtest (added 2026-12-11)
+
+Would the screener's top 25 have beaten the market? `backtest.py` replays it
+every month since mid-2014 on the S&P 500 as it stood at the time:
+
+1. **Membership:** `backtest_universe.py` reads Wikipedia's past versions of
+   the S&P 500 list, one per quarter, so companies later dropped are included.
+2. **No look-ahead:** `backtest_pit.py` rebuilds each company's figures from
+   SEC filings dated *before* each month-end. Market values use the share
+   count from the latest filing and Yahoo prices, corrected for later stock
+   splits. Companies are priced by their current ticker (found from their SEC
+   ID), so renames like FB to META don't drop out.
+3. **Same method as live:** the same metrics, scoring and boom-and-bust rules
+   (`cycle_adjust.adjust` with a point-in-time history; no hand-picked peers).
+4. **Portfolio:** top 25, equal weights, held one month, 0.1% cost per trade.
+   Also tested: each factor's top 25 alone, and the screener without the
+   boom-and-bust fix. Benchmarks: SPY and RSP (equal-weight S&P 500, the fair
+   comparison).
+
+Run from `G:\SCREENER`, in order (about 45 minutes the first time):
+
+```
+.\.venv\Scripts\python.exe backtest_universe.py
+.\.venv\Scripts\python.exe backtest_data.py
+.\.venv\Scripts\python.exe backtest.py
+```
+
+`backtest_data.py` needs the SEC_USER_AGENT environment variable, like the DCF.
+Results go to `data/backtest/` (returns, picks, coverage, summary) and show on
+the dashboard's **Backtest** page.
+
+**Result (July 2014 to December 2026):** 10.5% a year, against 10.3% for RSP
+and 12.6% for SPY. That's market-level, not market-beating: a +0.2% a year edge
+over 12 years is noise. Value alone (13.1%) and momentum alone (12.4%) did better
+than the four factors combined; the boom-and-bust fix made little overall
+difference (10.8% without it), helping when booms ended (2015, 2018, 2023) and
+hurting when they ran on (2022, 2026). The live weights stay equal on purpose:
+reweighting toward this one stretch's winners would be overfitting.
+
+**Limits:** Yahoo deletes the price history of companies that were bought
+out or went bankrupt, so only 74% of 2014's members could be tested (97% by
+2026). Leaving them out usually flatters a backtest. Income and cash flow use
+the latest fiscal year, not trailing twelve months. S&P 500 only: there's no
+free membership history for the S&P 400 and 600.

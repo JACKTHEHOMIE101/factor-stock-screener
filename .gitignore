@@ -30,3 +30,9 @@ tracker/charts/
 
 # Daily automatic run log
 data/daily_log.txt
+
+# Backtest: rebuilt by backtest_data.py / backtest.py (results CSVs ARE tracked)
+data/backtest/compact/
+data/backtest/prices_*.csv
+data/backtest/splits.csv
+data/backtest/*.log

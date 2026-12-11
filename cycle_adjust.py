@@ -36,18 +36,25 @@ import sec
 TAX = 0.21   # only used to add back after-tax interest; close enough for a ratio
 
 
-def _assess(ticker: str, sub_industry: str) -> dict | None:
-    """Cycle facts for one company, or None if it isn't cyclical (or there
-    isn't enough SEC history to tell)."""
+def _live_history(ticker: str) -> dict | None:
     try:
         facts = sec.get_facts(ticker)
     except Exception:
         facts = None
-    h = dcf._long_history(facts, ticker)
-    if not h or not h["years"] or (pd.Timestamp.today() - pd.Timestamp(h["years"][-1])).days > config.CYCLE_MAX_AGE_DAYS:
+    return dcf._long_history(facts, ticker)
+
+
+def _assess(ticker: str, sub_industry: str, history=None, asof=None) -> dict | None:
+    """Cycle facts for one company, or None if it isn't cyclical (or there
+    isn't enough SEC history to tell). The backtest passes `history` (a
+    function giving the history known on a past date) and `asof`; it uses
+    no peers, since peers were chosen with today's knowledge."""
+    h = (history or _live_history)(ticker)
+    asof = pd.Timestamp(asof) if asof is not None else pd.Timestamp.today()
+    if not h or not h["years"] or (asof - pd.Timestamp(h["years"][-1])).days > config.CYCLE_MAX_AGE_DAYS:
         return None
     if len(h["years"]) < config.CYCLE_MIN_YEARS:
-        return _from_peers(ticker, h)
+        return None if history else _from_peers(ticker, h)
     swing = dcf._swing(h, TAX)
     why = []
     if sub_industry in config.CYCLICAL_SUB_INDUSTRIES:
@@ -121,15 +128,16 @@ def no_history(metrics: pd.DataFrame, found: pd.DataFrame) -> list:
     return sorted(set(cyc) - set(found.index))
 
 
-def adjust(metrics: pd.DataFrame, check: set) -> tuple[pd.DataFrame, pd.DataFrame]:
+def adjust(metrics: pd.DataFrame, check: set, history=None, asof=None
+           ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Returns (adjusted copy of metrics, one row per cyclical company found).
-    Only non-financial companies are checked."""
+    Only non-financial companies are checked. history/asof: see _assess."""
     m = metrics.copy()
     rows = {}
     for t in sorted(check):
         if t not in m.index or m.at[t, "is_financial"]:
             continue
-        a = _assess(t, m.at[t, "sub_industry"])
+        a = _assess(t, m.at[t, "sub_industry"], history, asof)
         if a is not None:
             rows[t] = a
     found = pd.DataFrame.from_dict(rows, orient="index")
