@@ -569,6 +569,19 @@ def _fcf_list(h: dict, tax_rate: float) -> list:
             for o, c, r, s in zip(h["ocf"], h["capex"], h["interest"], h["sbc"])]
 
 
+def _normal_margin(h: dict, tax_rate: float) -> float:
+    """A full cycle's typical margin: each year's FCF margin counted equally,
+    with the single best and worst years dropped (a trimmed average).
+
+    Not total FCF / total revenue: revenue is biggest in the boom, so boom
+    years would outweigh the busts (Micron 19.6% that way vs about 8% with
+    each year equal). Dropping the extremes keeps one freak year, like a
+    shipper's 2023 or a memory maker's 2023 loss, from setting the answer.
+    Excel: (SUM - MAX - MIN) / (COUNT - 2) on the Cycle sheet's margin row."""
+    m = [f / r for f, r in zip(_fcf_list(h, tax_rate), h["revenue"])]
+    return (sum(m) - max(m) - min(m)) / (len(m) - 2)
+
+
 def _swing(h: dict, tax_rate: float) -> float | None:
     """How much the yearly FCF margin swings: standard deviation / |average|."""
     m = pd.Series(_fcf_list(h, tax_rate)) / pd.Series(h["revenue"])
@@ -610,7 +623,7 @@ def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
         if ph and len(ph["years"]) >= config.CYCLE_MIN_YEARS:
             # Peer FCF uses this company's tax rate: close enough for an
             # average margin, and it keeps the Excel check simple.
-            peers[p] = {"margin": sum(_fcf_list(ph, tax_rate)) / sum(ph["revenue"]),
+            peers[p] = {"margin": _normal_margin(ph, tax_rate),
                         "years": f"{ph['years'][0][:4]}-{ph['years'][-1][:4]}"}
     if peers:
         out["cyclical"], out["peers"] = True, peers
@@ -703,13 +716,13 @@ def fcf_margin(i: Inputs) -> float:
     Averaging over the whole history matters most for cyclical companies: a
     refiner or chipmaker at peak margins would otherwise be valued as if the
     peak lasted forever. For a cyclical company the average runs over the
-    long history (up to 10 years), or is the peers' median (see _cycle).
+    long history (up to 10 years, best and worst years dropped, each year
+    counted equally: see _normal_margin), or is the peers' median (see _cycle).
     """
     if is_cyclical(i):
         if i.cycle.get("peers"):
             return float(np.median([p["margin"] for p in i.cycle["peers"].values()]))
-        h = i.cycle["history"]
-        return sum(_fcf_list(h, i.tax_rate)) / sum(h["revenue"])
+        return _normal_margin(i.cycle["history"], i.tax_rate)
     return sum(unlevered_fcf(i)) / sum(i.revenue)
 
 
@@ -912,7 +925,8 @@ def print_summary(i: Inputs, r: dict):
         c = i.cycle
         src = (f"median of {', '.join(f'{p} {v['margin']:.1%} ({v['years']})' for p, v in c['peers'].items())}"
                if c.get("peers") else
-               f"{c['history']['years'][0][:4]}-{c['history']['years'][-1][:4]} average")
+               f"{c['history']['years'][0][:4]}-{c['history']['years'][-1][:4]} typical year, "
+               "best and worst dropped")
         print(f"  BOOM-AND-BUST: {c['why']}. Valued at a normal margin, not today's.")
         print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
               f"moving to the normal {r['terminal_margin']:.1%} within "

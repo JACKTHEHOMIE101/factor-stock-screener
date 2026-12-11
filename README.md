@@ -158,17 +158,19 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
    - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
    - FCF margin starts at the last 2 years' level and moves halfway back to the all-history average by year 10 (`MARGIN_REVERSION`). A cyclical peak is still pulled down; a real improvement keeps half its gain.
    - **Boom-and-bust businesses are valued at a normal margin.** Four years of history can sit entirely inside a boom. A company counts as cyclical if its industry is on the list in `config.py` (refiners, oil producers, shipping, steel, metals, commodity chemicals, homebuilders, airlines) or its yearly free-cash margin swings by at least half its average over up to 10 years (`CYCLE_SWING`). Micron swings 2.9x, Motorola and Home Depot about 0.15x. For these:
-     - the "normal" margin is the average over up to 10 years of 10-K history (the **Cycle** sheet in Excel), and the margin goes *all* the way there within 3 years (`CYCLE_REVERSION_YEARS`), not halfway over 10;
+     - the "normal" margin is the typical year over up to 10 years of 10-K history (the **Cycle** sheet in Excel): each year's margin counts equally, with the single best and worst years dropped. Not total FCF ÷ total revenue, because revenue is biggest in a boom, so boom years outweigh the busts (Micron: 19.6% that way, 9.2% this way). Dropping the extremes keeps one freak year from setting the answer;
+     - the margin goes *all* the way to normal within 3 years (`CYCLE_REVERSION_YEARS`), not halfway over 10;
      - starting growth is the lower of the 3-year and 10-year averages. The 10-year span alone can include an acquisition: Marathon bought Andeavor in 2018, which reads as 9.6% a year of growth;
      - with under 6 years of its own history (Sandisk, spun off in 2025), the median of the peers listed in `CYCLE_PEERS` stands in (Micron and Western Digital, whose history includes Sandisk's flash business);
      - the printout also shows the value "if today's margins mostly last", so both stories are visible.
 
-     | Stock | Price | If the boom lasts | At a normal margin |
+     | Stock | Price (11 Dec 2026) | If the boom lasts | At a normal margin |
      |---|---|---|---|
-     | International Seaways | $105 | $376 | **$189** |
-     | Sandisk | $93 | $183 | **$80** |
-     | Micron | $739 | $726 | **$510** |
-     | Nucor (steel, in a slump) | $266 | $116 | **$136** |
+     | International Seaways | $98 | $380 | **$59** |
+     | Sandisk | $86 | $181 | **$57** |
+     | Micron | $757 | $729 | **$309** |
+     | Marathon Petroleum | $345 | $1,131 | **$630** |
+     | Nucor (steel, in a slump) | $250 | $118 | **$113** |
      | Motorola, Home Depot | | | unchanged (not cyclical) |
 4. **WACC:**
    - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).

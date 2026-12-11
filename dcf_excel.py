@@ -85,10 +85,14 @@ def _cycle_sheet(wb, i) -> dict:
         ws[f"{c}11"] = f"={c}10/{c}5"
         ws[f"{c}11"].number_format = PCT
     f, l = cols[0], cols[-1]
-    ws["A13"] = "Normal margin (total FCF / total revenue)"
+    ws["A13"] = "Normal margin (typical year: best and worst dropped)"
     ws["A13"].font = BOLD
-    ws["B13"] = f"=SUM({f}10:{l}10)/SUM({f}5:{l}5)"
+    rng = f"{f}11:{l}11"
+    ws["B13"] = f"=(SUM({rng})-MAX({rng})-MIN({rng}))/(COUNT({rng})-2)"
     ws["B13"].number_format = PCT
+    ws["C13"] = ("Each year's margin counts equally, so boom years (when revenue "
+                 "is biggest) don't outweigh the busts")
+    ws["C13"].font = Font(italic=True, color="595959")
     ws["A14"] = "Swing: std. dev. / average margin"
     ws["B14"] = f"=STDEV({f}11:{l}11)/ABS(AVERAGE({f}11:{l}11))"
     ws["B14"].number_format = "0.00"

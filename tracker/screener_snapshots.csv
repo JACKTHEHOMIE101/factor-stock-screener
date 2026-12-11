@@ -74,3 +74,28 @@ date,universe,rank,ticker,name,sector,composite,price,sec_check
 2026-12-08,sp1500,23,AAMI,Acadian Asset Management Inc.,Financials,1.154,89.7,OK
 2026-12-08,sp1500,24,MO,Altria,Consumer Staples,1.152,78.95,OK
 2026-12-08,sp1500,25,PAYC,"Paycom Software, Inc.",Industrials,1.15,261.98,OK
+2026-12-10,sp1500,1,SNDK,Sandisk,Information Technology,1.657,85.43,OK
+2026-12-10,sp1500,2,INSW,"International Seaways, Inc.",Energy,1.569,104.74,OK
+2026-12-10,sp1500,3,MU,Micron Technology,Information Technology,1.551,709.77,OK
+2026-12-10,sp1500,4,VIRT,"Virtu Financial, Inc.",Financials,1.482,59.11,OK
+2026-12-10,sp1500,5,HALO,Halozyme,Health Care,1.457,100.88,OK
+2026-12-10,sp1500,6,SEZL,Sezzle,Financials,1.442,137.85,FLAG
+2026-12-10,sp1500,7,PTGX,"Protagonist Therapeutics, Inc.",Health Care,1.36,141.85,OK
+2026-12-10,sp1500,8,LTC,"LTC Properties, Inc.",Real Estate,1.339,43.04,OK
+2026-12-10,sp1500,9,LQDA,Liquidia Corporation,Health Care,1.334,63.78,ONE-TIME
+2026-12-10,sp1500,10,PBF,PBF Energy,Energy,1.324,59.56,OK
+2026-12-10,sp1500,11,MPC,Marathon Petroleum,Energy,1.313,358.23,OK
+2026-12-10,sp1500,12,RGLD,Royal Gold,Materials,1.312,261.61,OK
+2026-12-10,sp1500,13,LPG,Dorian LPG Ltd.,Energy,1.304,50.95,ONE-TIME
+2026-12-10,sp1500,14,MBIN,Merchants Bancorp,Financials,1.285,45.27,OK
+2026-12-10,sp1500,15,VLO,Valero Energy,Energy,1.267,345.05,OK
+2026-12-10,sp1500,16,WT,"WisdomTree Investments, Inc.",Financials,1.254,19.86,OK
+2026-12-10,sp1500,17,CENX,Century Aluminum Company,Materials,1.248,28.13,OK
+2026-12-10,sp1500,18,APA,APA Corporation,Energy,1.238,43.58,OK
+2026-12-10,sp1500,19,DINO,HF Sinclair,Energy,1.224,86.16,OK
+2026-12-10,sp1500,20,NEM,Newmont,Materials,1.209,107.53,OK
+2026-12-10,sp1500,21,CF,CF Industries,Materials,1.208,115.57,OK
+2026-12-10,sp1500,22,MO,Altria,Consumer Staples,1.168,77.32,OK
+2026-12-10,sp1500,23,AAMI,Acadian Asset Management Inc.,Financials,1.154,85.24,OK
+2026-12-10,sp1500,24,HGV,Hilton Grand Vacations,Consumer Discretionary,1.144,43.31,OK
+2026-12-10,sp1500,25,PAYC,"Paycom Software, Inc.",Industrials,1.14,252.79,OK
