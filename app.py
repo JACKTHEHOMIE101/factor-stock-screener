@@ -87,7 +87,7 @@ ranked["SEC"] = ranked["sec_check"].map(ICON).fillna("–")
 ranked["Cycle"] = (ranked["cycle_k"].map(lambda k: "–" if pd.isna(k) else f"{k:.0%}")
                    if "cycle_k" in ranked else "–")
 if "cycle_unchecked" in ranked:
-    ranked.loc[ranked["cycle_unchecked"].fillna(False).astype(bool), "Cycle"] = "? no SEC history"
+    ranked.loc[ranked["cycle_unchecked"].fillna(False).astype(bool), "Cycle"] = "? too little history"
 view = ranked[ranked["sector"].isin(chosen)]
 
 # ---------------------------------------------------------------------------
@@ -135,7 +135,7 @@ event = st.dataframe(
             help="Boom-and-bust companies only: normal-year profits as a share of the "
                  "latest year's. Their value, quality and growth are scored on that "
                  "normal year, so a boom can't make them look cheap. – = not adjusted. "
-                 "? = a cyclical industry, but the SEC history was too thin to "
+                 "? = a cyclical industry, but too few years of history (a recent listing or spin-off) to "
                  "check: treat its value score with suspicion."),
         "SEC": st.column_config.TextColumn(
             "SEC check", width="small",

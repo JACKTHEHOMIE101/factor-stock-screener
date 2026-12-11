@@ -296,12 +296,21 @@ CYCLE_MIN_YEARS = 6
 # 2017-2022 still include it, so its history has a break in the middle.
 CYCLE_PEERS = {"SNDK": ["MU"],
                # APA Corp is a 2021 holding company: too little SEC history.
-               "APA": ["DVN", "EOG", "OXY"]}
+               "APA": ["DVN", "EOG", "OXY"],
+               # Phillips 66 files capex under its own label, which the SEC's
+               # free feed leaves out; Yahoo covers only 4 years. Refiners:
+               "PSX": ["MPC", "VLO"],
+               # Revenue only under their own labels, so Yahoo's 4 years plus peers:
+               "XOM": ["CVX"],
+               "MTH": ["LEN", "DHI", "PHM"]}
 # The screener judges boom-and-bust companies on a normal year
 # (cycle_adjust.py). It checks every stock in a cyclical industry plus the
 # top CYCLE_CHECK_TOP_N of a first scoring pass. The "normal year" factor
 # (normal FCF / latest FCF) is kept within CYCLE_K_RANGE.
 CYCLE_CHECK_TOP_N = 100
+# Yahoo fills years the SEC feed lacks. If Yahoo's capex differs from the
+# SEC's by more than this in years both report, it is scaled to match.
+YAHOO_FILL_TOLERANCE = 0.15
 # Upper end 1.0: the adjustment only removes a boom's flattery. It never
 # boosts a stock, because the margin-swing test also catches steady
 # companies with one odd year (Keurig Dr Pepper, Target), and pushing those

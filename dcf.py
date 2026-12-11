@@ -29,6 +29,7 @@ Python computes every number here AND writes an Excel model with live formulas
 For research and learning only. Not investment advice.
 """
 
+import json
 import os
 import sys
 from dataclasses import dataclass, field, replace
@@ -603,19 +604,109 @@ def _ttm_row(facts, tags, t):
     return row, end, src, notes
 
 
-def _long_history(facts) -> dict | None:
+def _yahoo_annual(ticker: str) -> dict:
+    """Yahoo's last ~4 annual reports: {period end: {revenue, ocf, capex,
+    sbc}} in $m, model signs. Cached for FUNDAMENTALS_MAX_AGE_DAYS. Used only
+    to fill years the SEC's free data feed lacks, because the company files
+    that line under its own custom label (Phillips 66 and Valero capex, APA
+    revenue), which the feed leaves out."""
+    path = config.ticker_file(config.CACHE_DIR / "yahoo_annual", ticker)
+    if path.exists() and (pd.Timestamp.now() - pd.Timestamp(path.stat().st_mtime, unit="s")).days \
+            < config.FUNDAMENTALS_MAX_AGE_DAYS:
+        return json.loads(path.read_text())
+    rows = {"revenue": ("financials", ["Total Revenue", "Operating Revenue"]),   # APA: only the second
+            "ocf": ("cashflow", ["Operating Cash Flow"]),
+            "capex": ("cashflow", ["Capital Expenditure"]),
+            "sbc": ("cashflow", ["Stock Based Compensation"])}
+    out = {}
+    try:
+        t = yf.Ticker(ticker)
+        for item, (sheet, names) in rows.items():
+            df = getattr(t, sheet)
+            for row in (n for n in names if n in df.index):
+                for d, v in df.loc[row].items():
+                    if pd.notna(v):
+                        out.setdefault(str(d)[:10], {}).setdefault(item, float(v) / 1e6)
+    except Exception:
+        return {}
+    for v in out.values():
+        if "capex" in v:
+            v["capex"] = -abs(v["capex"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out))
+    return out
+
+
+def _match(years: list, day: str) -> int | None:
+    """Index of the SEC year whose period end is within a month of `day`."""
+    for k, y in enumerate(years):
+        if abs((pd.Timestamp(y) - pd.Timestamp(day)).days) <= 31:
+            return k
+    return None
+
+
+def _fill_from_yahoo(h: dict | None, ticker: str) -> tuple[dict | None, str]:
+    """Fill missing revenue/OCF/capex years from Yahoo. Where both sources
+    report a year, Yahoo's capex is scaled by the median SEC/Yahoo ratio if
+    they disagree by more than YAHOO_FILL_TOLERANCE (Yahoo counts only part
+    of Valero's capex, about half). Returns (history, note)."""
+    ya = _yahoo_annual(ticker)
+    if not ya:
+        return h, ""
+    if h is None:   # nothing usable at SEC (APA's revenue): Yahoo's years alone
+        h = {"years": [], **{c: [] for c in ("revenue", "ocf", "capex", "interest", "sbc")}}
+    else:
+        h = {c: list(v) for c, v in h.items() if isinstance(v, list)}
+    ratio, filled = 1.0, []
+    both = [(h["capex"][k], v["capex"]) for d, v in ya.items()
+            if "capex" in v and (k := _match(h["years"], d)) is not None
+            and h["capex"][k] is not None and v["capex"]]
+    if both:
+        rs = [a / b for a, b in both]
+        if max(rs) / min(rs) > 1.5:          # no steady relationship: don't use Yahoo capex
+            ya = {d: {i: x for i, x in v.items() if i != "capex"} for d, v in ya.items()}
+        elif abs(float(np.median(rs)) - 1) > config.YAHOO_FILL_TOLERANCE:
+            ratio = float(np.median(rs))
+    for d, v in sorted(ya.items()):
+        k = _match(h["years"], d)
+        if k is None:
+            if not all(i in v for i in ("revenue", "ocf", "capex")):
+                continue
+            for c in h:                      # every per-year list grows by one
+                h[c].append(d if c == "years" else None)
+            k = len(h["years"]) - 1
+        for c in ("revenue", "ocf", "capex", "sbc"):
+            if c in h and h[c][k] is None and c in v:
+                h[c][k] = v[c] * (ratio if c == "capex" else 1.0)
+                filled.append(f"{c} {d[:4]}")
+    order = sorted(range(len(h["years"])), key=lambda k: h["years"][k])
+    h = {c: [h[c][k] for k in order] for c in h}
+    note = ("Yahoo filled: " + ", ".join(filled)
+            + (f" (capex scaled x{ratio:.2f} to match SEC)" if ratio != 1.0 else "")) if filled else ""
+    return h, note
+
+
+def _long_history(facts, ticker: str | None = None) -> dict | None:
     """Up to CYCLE_YEARS of complete 10-K years: revenue, OCF, capex, interest,
-    stock pay ($m, model signs). None if there's no SEC data."""
+    stock pay ($m, model signs). With a ticker, years the SEC feed lacks are
+    filled from Yahoo (_fill_from_yahoo) and the result carries a "note".
+    None if there's no data."""
     try:
         h, _ = sec.annual_history(facts, n_years=config.CYCLE_YEARS)
     except sec.SECUnavailable:
+        h = None
+    note = ""
+    if ticker:
+        h, note = _fill_from_yahoo(h, ticker)
+    if h is None:
         return None
     keep = [k for k in range(len(h["years"]))
             if all(h[c][k] is not None for c in ("revenue", "ocf", "capex"))
             and h["revenue"][k] > 0]
     return {"years": [h["years"][k] for k in keep],
             **{c: [h[c][k] or 0.0 for k in keep]
-               for c in ("revenue", "ocf", "capex", "interest", "sbc")}}
+               for c in ("revenue", "ocf", "capex", "interest", "sbc")},
+            "note": note}
 
 
 def _fcf_list(h: dict, tax_rate: float) -> list:
@@ -690,7 +781,7 @@ def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
     of CYCLE_PEERS' long-run margins. Without either, it stays on the usual
     method with a warning.
     """
-    h = _long_history(facts) if facts is not None else None
+    h = _long_history(facts, ticker)
     swing = _swing(h, tax_rate) if h else None
     reasons = []
     if sub_industry in config.CYCLICAL_SUB_INDUSTRIES:
@@ -710,7 +801,7 @@ def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
     peers = {}
     for p in config.CYCLE_PEERS.get(ticker, []):
         try:
-            ph = _long_history(sec.get_facts(p))
+            ph = _long_history(sec.get_facts(p), p)
         except sec.SECUnavailable:
             ph = None
         if ph and len(ph["years"]) >= config.CYCLE_MIN_YEARS:

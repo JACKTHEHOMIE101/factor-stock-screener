@@ -407,7 +407,7 @@ using the same rules as the DCF (typical-year margin times trend-line sales):
   by it, operating margin scaled to the normal margin, and growth replaced
   by the sales trend line's if that is lower. It only ever removes a boom's
   flattery; it never pushes a stock up.
-- **Dashboard:** the "Normal year" column shows k. "? no SEC history" means
+- **Dashboard:** the "Normal year" column shows k. "? too little history" means
   a cyclical company the check could not run on, usually because a capex or
   revenue label is missing from its SEC data. Its value score is not
   adjusted: treat it with suspicion.
@@ -415,6 +415,16 @@ using the same rules as the DCF (typical-year margin times trend-line sales):
 **The tracker's history changes method on 2026-12-11.** Snapshots before
 that date used unadjusted scores.
 
-Known gaps (Dec 2026): Royal Gold, Valero, APA, Phillips 66 and Dorian LPG
-show "?" because their SEC data is missing capex for recent years under
-the labels the screener reads.
+Filling gaps: where a company switched SEC labels mid-history, the years
+are merged across labels (revenue, operating cash flow, capex). Where a
+line exists only under the company's own custom label, which the SEC's free
+feed leaves out (Phillips 66 and Valero capex, APA and ExxonMobil revenue),
+Yahoo's last ~4 annual reports fill those years; Yahoo capex is scaled to
+match the SEC's where the two disagree (Valero: x2.1). Companies with only
+Yahoo's 4 years use `CYCLE_PEERS`. If a big purchase makes the latest free
+cash flow negative while operating cash flow is positive (Royal Gold's 2025
+royalty purchases), the cycle is measured on operating cash flow.
+
+Known gaps (Dec 2026): Cactus, Worthington Steel, Kodiak Gas, Noble and
+Atlas Energy show "? too little history": recent listings or spin-offs with
+under 6 years of filings and no peers set.

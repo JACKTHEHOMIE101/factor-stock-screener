@@ -51,7 +51,15 @@ ANNUAL_TAGS = {
               "PaymentsToAcquireOilAndGasProperty",
               # Last resort: some software companies (Veeva) only invest in
               # capitalized software, and report nothing as property/equipment.
-              "PaymentsForSoftware"],
+              "PaymentsForSoftware",
+              # Gap-fill only (see annual_history): Dorian LPG moved its ship
+              # spending here in 2024; APA files drilling spend here; royalty
+              # and streaming companies (Royal Gold) buy mining interests
+              # rather than equipment, and Yahoo counts these as their capex.
+              "PaymentsToAcquireOtherPropertyPlantAndEquipment",
+              "PaymentsToExploreAndDevelopOilAndGasProperties",
+              "PaymentsToAcquireMineralRights",
+              "PaymentsToAcquireRoyaltyInterestsInMiningProperties"],
     # Gross interest owed to lenders. "InterestAndDebtExpense" is last because
     # some companies report it net of interest income.
     "interest": ["InterestExpense", "InterestExpenseNonoperating",
@@ -236,6 +244,16 @@ def annual_history(facts, n_years=4) -> tuple[dict, dict]:
                 best = (tag, s)
         if best:
             sources[item], series[item] = best
+            if item in ("revenue", "ocf", "capex"):
+                # Fill years the chosen label skips from the other labels, in
+                # list order: companies switch labels mid-history (Dorian LPG
+                # capex: PP&E to 2023, "other PP&E" from 2024; many revenue
+                # labels changed with the 2018 revenue accounting rule).
+                merged = dict(best[1])
+                for tag in tags:
+                    for y, v in (_annual_series(facts, tag) or {}).items():
+                        merged.setdefault(y, v)
+                series[item] = merged
 
     if "revenue" not in series:
         raise SECUnavailable("no annual revenue found in the SEC filings")

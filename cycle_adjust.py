@@ -40,9 +40,10 @@ def _assess(ticker: str, sub_industry: str) -> dict | None:
     """Cycle facts for one company, or None if it isn't cyclical (or there
     isn't enough SEC history to tell)."""
     try:
-        h = dcf._long_history(sec.get_facts(ticker))
+        facts = sec.get_facts(ticker)
     except Exception:
-        return None
+        facts = None
+    h = dcf._long_history(facts, ticker)
     if not h or not h["years"] or (pd.Timestamp.today() - pd.Timestamp(h["years"][-1])).days > config.CYCLE_MAX_AGE_DAYS:
         return None
     if len(h["years"]) < config.CYCLE_MIN_YEARS:
@@ -58,6 +59,14 @@ def _assess(ticker: str, sub_industry: str) -> dict | None:
     if not why:
         return None
     fcf = dcf._fcf_list(h, TAX)
+    basis = ""
+    if fcf[-1] <= 0 < h["ocf"][-1]:
+        # Cash came in, but one large purchase (Royal Gold's $1.2bn of mining
+        # royalties in 2025) pushed free cash flow below zero. That isn't a
+        # bust: measure the cycle on operating cash flow instead.
+        h = {**h, "capex": [0.0] * len(h["years"])}
+        fcf = dcf._fcf_list(h, TAX)
+        basis = "operating cash flow (latest capex unusually large)"
     latest_margin = fcf[-1] / h["revenue"][-1]
     normal_margin = dcf._normal_margin(h, TAX)
     normal_fcf = normal_margin * dcf._trend(h, dcf._span(h)[-1])
@@ -70,7 +79,7 @@ def _assess(ticker: str, sub_industry: str) -> dict | None:
     return {**out,
             "cycle_k": float(np.clip(normal_fcf / fcf[-1], lo, hi)),
             "cycle_margin_k": float(np.clip(normal_margin / latest_margin, lo, hi)),
-            "cycle_note": ""}
+            "cycle_note": "; ".join(x for x in (basis, h.get("note", "")) if x)}
 
 
 def _from_peers(ticker: str, h: dict) -> dict | None:
@@ -80,7 +89,7 @@ def _from_peers(ticker: str, h: dict) -> dict | None:
     peers = []
     for p in config.CYCLE_PEERS.get(ticker, []):
         try:
-            ph = dcf._long_history(sec.get_facts(p))
+            ph = dcf._long_history(sec.get_facts(p), p)
         except Exception:
             continue
         if ph and len(ph["years"]) >= config.CYCLE_MIN_YEARS:
