@@ -6,8 +6,11 @@ date,ticker,name,sector,price,bear,base,bull,upside_base,wacc,start_growth,impli
 2026-12-09,INSW,"International Seaways, Inc.",Energy,104.77,133.1,188.78,262.4,0.8019,0.0755,0.1491,0.0083,2,SEC,OK
 2026-12-09,SNDK,Sandisk,Information Technology,93.42,63.76,80.35,101.54,-0.1399,0.1471,0.2,0.253,1,SEC,OK
 2026-12-09,MU,Micron Technology,Information Technology,739.08,387.49,509.76,667.94,-0.3103,0.1357,0.2,0.3161,3,SEC,OK
-2026-12-11,MU,Micron Technology,Information Technology,757.94,135.5,155.27,179.92,-0.7951,0.1351,0.1144,,3,SEC,OK
-2026-12-11,SNDK,Sandisk,Information Technology,86.47,30.3,34.5,39.62,-0.6011,0.148,0.1144,0.5653,1,SEC,OK
-2026-12-11,INSW,"International Seaways, Inc.",Energy,97.92,29.47,37.86,48.6,-0.6134,0.0889,0.1491,0.4525,,SEC,
-2026-12-11,MPC,Marathon Petroleum,Energy,343.95,275.06,442.56,667.25,0.2867,0.0789,-0.004,-0.0483,9,SEC,OK
-2026-12-11,NUE,Nucor,Materials,250.55,74.4,114.97,169.4,-0.5411,0.1055,-0.0177,0.1513,12,SEC,OK
+2026-12-11,ABBV,AbbVie,Health Care,291.04,269.27,399.13,572.45,0.3714,0.0805,0.0948,0.0296,16,SEC,OK
+2026-12-11,MSI,Motorola Solutions,Information Technology,548.75,219.57,329.65,475.92,-0.3993,0.0915,0.0903,0.2012,368,SEC,Not checked
+2026-12-11,TXRH,"Texas Roadhouse, Inc.",Consumer Cyclical,191.68,116.24,161.18,220.53,-0.1591,0.0955,0.1313,0.1748,,SEC,
+2026-12-11,MPC,Marathon Petroleum,Energy,341.02,387.04,611.38,914.01,0.7928,0.0789,-0.004,-0.1052,9,SEC,OK
+2026-12-11,INSW,"International Seaways, Inc.",Energy,97.85,33.74,44.14,57.56,-0.5489,0.089,0.1491,0.3903,,SEC,
+2026-12-11,MU,Micron Technology,Information Technology,753.52,154.54,182.81,218.83,-0.7574,0.1121,0.1144,,3,SEC,OK
+2026-12-11,SNDK,Sandisk,Information Technology,85.66,35.08,41.31,49.16,-0.5177,0.115,0.1144,0.4194,1,SEC,OK
+2026-12-11,NUE,Nucor,Materials,249.88,116.59,178.66,262.62,-0.285,0.0922,-0.0177,0.052,12,SEC,OK
