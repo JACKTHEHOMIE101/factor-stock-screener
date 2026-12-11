@@ -77,6 +77,7 @@ class Inputs:
     sources: dict = field(default_factory=dict)  # item -> where its number came from
     yahoo: dict = field(default_factory=dict)    # Yahoo's LTM figures, for comps
     ttm_end: str | None = None   # set when the last history column is trailing 12 months
+    growth_from: int = 0         # history column growth is measured from (after a big acquisition)
     # Boom-and-bust check (see _cycle): long history, whether it's cyclical, why.
     cycle: dict = field(default_factory=lambda: {"cyclical": False})
 
@@ -139,6 +140,17 @@ def get_inputs(ticker: str) -> Inputs:
             "so 'free cash flow' and 'enterprise value' have no clean meaning. "
             "Banks are valued with a dividend discount or excess-return model, "
             "or on price-to-book vs return on equity.")
+
+    # Guardrail 1a: REITs. Their real investment is buying property, which
+    # isn't in "capital spending", so free cash flow comes out far too high
+    # (LTC Properties valued at 4x its price). REITs are valued on funds from
+    # operations (FFO/AFFO) multiples or net asset value instead.
+    if m["sector"] == "Real Estate" and "REIT" in str(m["sub_industry"]):
+        raise DCFRefused(
+            f"{ticker} is a REIT ({m['sub_industry']}). A DCF on its cash flow "
+            "leaves out its main investment, buying property, so the value would "
+            "be far too high. REITs are valued on price / AFFO (adjusted funds "
+            "from operations) or net asset value.")
 
     # Guardrail 1b: automakers that are mostly a car-loan lender.
     if ticker in config.DCF_CAPTIVE_FINANCE:
@@ -359,6 +371,8 @@ def get_inputs(ticker: str) -> Inputs:
     if cost_of_debt is None:
         cost_of_debt = rf + 0.015
 
+    growth_from = _after_acquisition(facts, core, notes)
+
     as_list = lambda s: [float(v) for v in s]
     return Inputs(
         ticker=ticker, name=m["name"], sector=m["sector"],
@@ -377,7 +391,7 @@ def get_inputs(ticker: str) -> Inputs:
         notes=notes, sources=sources,
         yahoo={k: info.get(k) for k in YAHOO_COMPS_FIELDS},
         ttm_end=ttm_end if ttm_end and core.index[-1] == pd.Timestamp(ttm_end) else None,
-        cycle=cycle,
+        cycle=cycle, growth_from=growth_from,
     )
 
 
@@ -665,6 +679,8 @@ def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
     reasons = []
     if sub_industry in config.CYCLICAL_SUB_INDUSTRIES:
         reasons.append(f"industry ({sub_industry})")
+    if ticker in config.CYCLICAL_TICKERS:
+        reasons.append(f"listed in CYCLICAL_TICKERS ({config.CYCLICAL_TICKERS[ticker]})")
     if swing is not None and swing >= config.CYCLE_SWING:
         reasons.append(f"its free-cash margin swings a lot ({swing:.1f}x its average, "
                        f"over {len(h['years'])} years)")
@@ -732,12 +748,43 @@ def unlevered_fcf(i: Inputs) -> list:
             for o, c, r, s in zip(i.ocf, i.capex, i.interest, i.sbc)]
 
 
+def _after_acquisition(facts, core: pd.DataFrame, notes: list) -> int:
+    """History column to measure growth from: the year of the latest big
+    acquisition (cash paid >= ACQUISITION_SHARE of the year before's sales),
+    so a bought company's sales don't count as growth. Hilton Grand Vacations
+    paid $1.4bn for Bluegreen in 2024, 36% of its 2023 sales. 0 (the first
+    column) when there's no big deal, no SEC data, or too little time after
+    it. Only as good as the SEC tag: many companies don't report it."""
+    if facts is None:
+        return 0
+    acq = sec._annual_series(facts, "PaymentsToAcquireBusinessesNetOfCashAcquired")
+    ends = list(core.index)
+    pick = 0
+    for k in range(1, len(ends)):
+        paid = next((v for e, v in acq.items()
+                     if abs((pd.Timestamp(e) - ends[k]).days) <= 10), 0) / 1e6
+        if paid >= config.ACQUISITION_SHARE * core["revenue"].iloc[k - 1]:
+            pick = k
+    if not pick:
+        return 0
+    years_after = (ends[-1] - ends[pick]).days / 365.25
+    if years_after < config.ACQUISITION_MIN_YEARS:
+        notes.append(f"A big acquisition in the year to {ends[pick]:%Y-%m-%d}, but too "
+                     "little history since to measure growth without it: starting growth "
+                     "includes the bought company's sales and is probably too high.")
+        return 0
+    notes.append(f"Big acquisition in the year to {ends[pick]:%Y-%m-%d} (at least "
+                 f"{config.ACQUISITION_SHARE:.0%} of the prior year's sales): starting "
+                 "growth is measured from that year, so bought sales don't count as growth.")
+    return pick
+
+
 def growth_span(i: Inputs) -> float:
     """Years between the first and last history points. Whole years between
     fiscal year ends; with a trailing-12-months column, the gap from the last
     fiscal year end to it counts at its real length (Dec 2024 to Sep 2026 is
     1.75 years, not 1). Rounded to 2 decimals so Excel uses the same number."""
-    n = len(i.revenue) - 1
+    n = len(i.revenue) - 1 - i.growth_from
     if i.ttm_end:
         gap = (pd.Timestamp(i.years[-1]) - pd.Timestamp(i.years[-2])).days / 365.25
         n = (n - 1) + gap
@@ -767,7 +814,7 @@ def start_growth(i: Inputs) -> float:
     all boom, and the long span can include an acquisition (Marathon bought
     Andeavor in late 2018, which reads as 9.6% a year of 'growth')."""
     n = growth_span(i)
-    cagr = (i.revenue[-1] / i.revenue[0]) ** (1 / n) - 1
+    cagr = (i.revenue[-1] / i.revenue[i.growth_from]) ** (1 / n) - 1
     if _own_cycle(i):
         long = (i.revenue[-1] / i.cycle["history"]["revenue"][0]) ** (1 / cycle_growth_span(i)) - 1
         cagr = min(cagr, long, _trend_growth(i.cycle["history"]))

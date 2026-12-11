@@ -261,7 +261,8 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     cyc = r.get("cyclical")
     own_cyc = cyc and r.get("cycle_growth_span")
     cyc_cells = _cycle_sheet(wb, i, f"DCF!${last}$7") if cyc else {}
-    hist_g = f"({last}7/{first}7)^(1/{n_span})-1"
+    g_first = hc[getattr(i, "growth_from", 0)]   # after a big acquisition, if any
+    hist_g = f"({last}7/{g_first}7)^(1/{n_span})-1"
     if own_cyc:
         long_g = f"({last}7/{cyc_cells['rev0']})^(1/{r['cycle_growth_span']})-1"
         g_formula, g_desc = f"MIN({hist_g},{long_g},{cyc_cells['trend_g']})", (

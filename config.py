@@ -242,6 +242,11 @@ INDUSTRY_BETAS_FILE = DATA_DIR / "industry_betas.csv"
 INDUSTRY_MIN_STOCKS = 5
 # Warn when capital spending is this many times what it was two periods ago.
 CAPEX_SURGE = 2.0
+# Starting growth skips a big acquisition: measured from the year of the
+# latest deal costing at least this share of the prior year's sales, given
+# at least ACQUISITION_MIN_YEARS of history after it.
+ACQUISITION_SHARE = 0.20
+ACQUISITION_MIN_YEARS = 1.0
 # FCF margin starts at the last 2 years' level and moves this share of the way
 # back to the all-history average by the final projection year (the terminal
 # year carries that margin forever). 0 = recent margin forever; 1 = full
@@ -285,7 +290,11 @@ CYCLE_MIN_YEARS = 6
 # pure memory maker, stands in. Western Digital was dropped: after the
 # spin-off its 10-Ks restated 2023-2024 without flash ($6.3bn of sales) while
 # 2017-2022 still include it, so its history has a break in the middle.
-CYCLE_PEERS = {"SNDK": ["MU"]}
+CYCLE_PEERS = {"SNDK": ["MU"],
+               # APA Corp is a 2021 holding company: too little SEC history.
+               "APA": ["DVN", "EOG", "OXY"]}
+# Boom-and-bust businesses filed under a steady-looking industry.
+CYCLICAL_TICKERS = {"LPG": "gas shipping, filed as Oil & Gas Midstream"}
 # Sales are cyclical too: a refiner's revenue rises and falls with oil prices,
 # a memory maker's with chip prices. So for these companies, revenue also goes
 # back to a "normal" level within CYCLE_REVERSION_YEARS: the trend line
