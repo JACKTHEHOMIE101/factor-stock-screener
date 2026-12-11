@@ -155,7 +155,7 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
    - Interest is added back so the cash belongs to lenders *and* shareholders.
    - **Stock-based pay is subtracted.** Operating cash flow adds it back because no cash left, but employees were still paid, in new shares that dilute every shareholder. It's 2-15% of cash flow for most companies and more for tech.
 3. **Projection, 10 years:**
-   - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 2.5% terminal growth.
+   - Revenue growth fades in a straight line from the 3-year average (capped between −10% and +20%) to 4.0% terminal growth (see Calibration below).
    - FCF margin starts at the last 2 years' level and moves halfway back to the all-history average by year 10 (`MARGIN_REVERSION`). A cyclical peak is still pulled down; a real improvement keeps half its gain.
    - **Boom-and-bust businesses are valued at a normal margin.** Four years of history can sit entirely inside a boom. A company counts as cyclical if its industry is on the list in `config.py` (refiners, oil producers, shipping, steel, metals, commodity chemicals, homebuilders, airlines) or its yearly free-cash margin swings by at least half its average over up to 10 years (`CYCLE_SWING`). Micron swings 2.9x, Motorola and Home Depot about 0.15x. For these:
      - the "normal" margin is the typical year over up to 10 years of 10-K history (the **Cycle** sheet in Excel): each year's margin counts equally, with the single best and worst years dropped. Not total FCF ÷ total revenue, because revenue is biggest in a boom, so boom years outweigh the busts (Micron: 19.6% that way, 9.2% this way). Dropping the extremes keeps one freak year from setting the answer;
@@ -178,19 +178,30 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
      | Motorola, Home Depot | | | unchanged (not cyclical) |
 4. **WACC:**
    - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).
+   - **Industry beta, not the stock's own.** One stock's measured beta is noisy: Yahoo had Johnson & Johnson and AbbVie at 0.20, which put their cost of equity barely above Treasuries. `industry_betas.py` measures every S&P 1500 stock's beta (5 years of weekly returns against SPY) and saves each GICS sub-industry's median (`data/industry_betas.csv`; under 5 stocks → the sector median). This is the textbook "bottom-up" beta. Rebuild it yearly. Stocks outside the S&P 1500 keep their own beta.
    - Adjusted beta = 0.67 × raw + 0.33 × 1.0, Bloomberg's standard, because measured betas drift toward 1.0.
    - **When Yahoo has no beta** (recently listed stocks), it is measured from the stock's own weekly returns against SPY over up to 5 years, given at least 52 weeks (`BETA_MIN_WEEKS`). Before this, a missing beta became 1.0 (market average). Sandisk, spun off in February 2025, then came out worth $193 against a $93 price (+106%). Its measured beta is about 2.8, which raises the discount rate from 9.3% to 14.7% and gives $109 (+16%), in line with Micron, its closest peer, which the model calls fairly valued. With under 52 weeks of history it still falls back to 1.0, with a warning that the value is probably overstated.
    - Cost of debt = interest ÷ debt, after tax. Equity and debt are weighted by market value.
 5. **Discounting and terminal value:**
    - **Mid-year convention:** each year's cash is discounted from the middle of the year (year 1 at 0.5 years), because it arrives through the year, not on 31 December. Standard in banking models.
    - **Terminal value:** Gordon growth, year-10 FCF × (1 + g) ÷ (WACC − g), discounted the same way.
+   - **Capital-spending surge warning:** when capital spending is 2x or more what it was two periods earlier (`CAPEX_SURGE`), the printout says today's free cash flow probably understates the business. Microsoft's went from $28bn to $136bn a year for AI data centres.
 6. **Bridge:** enterprise value − debt + cash − minority interest = equity value, then ÷ shares = value per share.
    - **Listed subsidiaries** (`LISTED_SUBSIDIARIES`): when outside owners hold part of a *listed* subsidiary, their stake is worth its market value, not the book value on the balance sheet. Marathon owns about 64% of MPLX; the other 36% was worth about $21bn in December 2026 against $6.6bn of book minority interest. The model subtracts the larger. The 36% is typed in `config.py`: re-check it yearly in the 10-K.
 7. **Sensitivity:** value per share across WACC ±2% and terminal growth ±1%.
 8. **Bull / base / bear scenarios:** bear = starting growth 5 points lower and terminal margin × 0.85; bull = the reverse. Switch between them in cell E16 of the DCF sheet (or edit the shifts in E18:F20); the printout and the football field show all three. They're round stress tests, not forecasts: change them in `config.py` (`SCENARIOS`) to your own view.
 9. **Reverse DCF:** the starting revenue growth today's price implies, holding everything else fixed. "The price assumes 21% growth; the company has grown 9%" is usually more useful than "44% overvalued".
 
-**Calibration (December 2026).** On the same 22-stock sample, the old settings (5 years, flat all-history margin, 5% premium) gave a median of −56%; the current ones give −44%, with 6 of 18 valued above their price. Most stocks still read as overvalued, and that is the honest answer at these assumptions rather than a bug: at a 7–10% WACC and 2.5% terminal growth, a stock trading at 30× free cash flow needs roughly 15–25% early growth to be worth its price, which is what the reverse DCF shows. The settings were not tuned further to make the median look better.
+**Calibration (December 2026, `calibrate.py`).** The equity risk premium is Damodaran's *implied* premium: the return that makes the S&P 500's price add up when long-run growth is about the Treasury rate. Pairing it with 2.5% terminal growth was inconsistent, and it valued the typical large company 28% below its price, so steady businesses (Microsoft, Coca-Cola, Motorola) all read as "overvalued" for no reason of their own. `calibrate.py` runs the DCF on 45 large, steady S&P 500 companies at terminal growth from 2.5% to 4.5%:
+
+| Terminal growth | 2.5% | 3.0% | 3.5% | 4.0% | 4.5% |
+|---|---|---|---|---|---|
+| Median value vs price | −28% | −22% | −15% | **−6%** | +4% |
+| Within ±30% of price | 42% | 38% | 44% | 44% | 44% |
+
+4.0% was chosen: close to the market, a little under the 4.9% Treasury rate. This corrects a mismatch between two inputs; it isn't tuning for a nicer answer.
+
+**What calibration can't fix.** Even calibrated, only 44% of those 45 stocks land within 30% of their price: UnitedHealth +278%, Booking +169%, Eli Lilly −76%, Texas Instruments −75%, Walmart −61%. A DCF built automatically from four years of history can't see a new drug, a factory build-out or a bad year. **Use the DCF to see what you'd have to believe, not as a buy or sell signal**, and check any company you write about by hand. `audit.py` runs the DCF on the screener's top 25 plus steady controls and flags results to check by hand (see `audit/`).
 
 10. **Comparable companies** (`comps.py`): up to 8 peers from the same Yahoo industry, closest in market cap, or your own list. Their trailing-12-month EV/EBITDA and P/E (negative ones left out) give a 25th-to-75th-percentile range, turned into a value per share:
    - EV/EBITDA: (peer multiple × company's EBITDA − net debt) ÷ shares

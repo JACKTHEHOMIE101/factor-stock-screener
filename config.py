@@ -235,6 +235,13 @@ EQUITY_RISK_PREMIUM = 0.044
 # When Yahoo has no beta (recent listings), dcf.py measures one from the
 # stock's weekly returns against BENCHMARK, if it has at least this many.
 BETA_MIN_WEEKS = 52
+# The DCF uses its industry's median beta (industry_betas.py), not the
+# stock's own: one stock's beta is noisy (Yahoo had J&J and AbbVie at 0.20).
+# An industry needs this many measured stocks, else its sector's median.
+INDUSTRY_BETAS_FILE = DATA_DIR / "industry_betas.csv"
+INDUSTRY_MIN_STOCKS = 5
+# Warn when capital spending is this many times what it was two periods ago.
+CAPEX_SURGE = 2.0
 # FCF margin starts at the last 2 years' level and moves this share of the way
 # back to the all-history average by the final projection year (the terminal
 # year carries that margin forever). 0 = recent margin forever; 1 = full
@@ -295,9 +302,14 @@ CYCLE_MIN_BETA = 1.0
 # about $21bn in Dec 2026 against $6.6bn of book minority interest. The model
 # subtracts the larger of the two. Re-check the share yearly in the 10-K.
 LISTED_SUBSIDIARIES = {"MPC": {"ticker": "MPLX", "outside_share": 0.36}}
-# Long-run growth after the projection. Kept at or below long-run nominal GDP
-# growth (~4%): no company can outgrow the whole economy forever.
-TERMINAL_GROWTH = 0.025
+# Long-run growth after the projection. Set by calibrate.py: the equity risk
+# premium above is implied from market prices assuming long-run growth near
+# the risk-free rate, so 2.5% paired with it valued the typical large company
+# 28% below its price (Dec 2026, 45 steady S&P 500 stocks). 4.0% puts the
+# median at -6%; 4.3% would be zero. Kept a little under the 10-year Treasury
+# (4.9%, the ceiling: nothing outgrows the economy forever) and long-run
+# nominal GDP growth. Re-run calibrate.py when the premium is updated.
+TERMINAL_GROWTH = 0.04
 # Starting revenue growth is the 3-year average, but capped. A 378% year
 # (Sandisk) can't be projected forward; neither can a collapse.
 MAX_START_GROWTH = 0.20

@@ -1,0 +1,158 @@
+sub_industry,own_median,stocks,sector,industry_beta,basis
+Advertising,1.663,2,Communication Services,0.964,sector
+Aerospace & Defense,1.07,18,Industrials,1.07,industry
+Agricultural & Farm Machinery,0.892,2,Industrials,0.988,sector
+Agricultural Products & Services,0.414,3,Consumer Staples,0.412,sector
+Air Freight & Logistics,0.899,6,Industrials,0.899,industry
+Alternative Carriers,0.736,3,Communication Services,0.964,sector
+Aluminum,1.697,3,Materials,0.923,sector
+Apparel Retail,1.01,9,Consumer Discretionary,1.01,industry
+"Apparel, Accessories & Luxury Goods",1.096,13,Consumer Discretionary,1.096,industry
+Application Software,1.208,31,Information Technology,1.208,industry
+Asset Management & Custody Banks,1.189,17,Financials,1.189,industry
+Automobile Manufacturers,1.573,2,Consumer Discretionary,1.075,sector
+Automotive Parts & Equipment,1.076,15,Consumer Discretionary,1.076,industry
+Automotive Retail,0.784,9,Consumer Discretionary,0.784,industry
+Biotechnology,0.84,25,Health Care,0.84,industry
+Broadcasting,0.601,3,Communication Services,0.964,sector
+Broadline Retail,1.415,5,Consumer Discretionary,1.415,industry
+Building Products,1.065,22,Industrials,1.065,industry
+Building Products[5],0.904,1,Industrials,0.988,sector
+Cable & Satellite,0.776,2,Communication Services,0.964,sector
+Cargo Ground Transportation,0.876,12,Industrials,0.876,industry
+Casinos & Gaming,1.136,8,Consumer Discretionary,1.136,industry
+Coal & Consumable Fuels,0.748,3,Energy,0.736,sector
+Commercial & Residential Mortgage Finance,0.698,3,Financials,0.824,sector
+Commercial Printing,0.883,2,Industrials,0.988,sector
+Commodity Chemicals,0.851,2,Materials,0.923,sector
+Communications Equipment,1.162,14,Information Technology,1.162,industry
+Computer & Electronics Retail,1.154,3,Consumer Discretionary,1.075,sector
+Construction & Engineering,1.246,16,Industrials,1.246,industry
+Construction Machinery & Heavy Transportation Equipment,1.011,14,Industrials,1.011,industry
+Construction Materials,0.945,5,Materials,0.945,industry
+Consumer Electronics,1.22,2,Consumer Discretionary,1.075,sector
+Consumer Finance,1.243,12,Financials,1.243,industry
+Consumer Staples Merchandise Retail,0.545,7,Consumer Staples,0.545,industry
+Copper,1.532,1,Materials,0.923,sector
+Data Center REITs,0.876,2,Real Estate,0.759,sector
+Data Processing & Outsourced Services,0.856,4,Industrials,0.988,sector
+Distillers & Vintners,0.511,1,Consumer Staples,0.412,sector
+Distributors,0.736,3,Consumer Discretionary,1.075,sector
+Diversified Banks,1.054,5,Financials,1.054,industry
+Diversified Capital Markets,1.43,1,Financials,0.824,sector
+Diversified Chemicals,0.908,3,Materials,0.923,sector
+Diversified Financial Services,1.242,1,Financials,0.824,sector
+Diversified Metals & Mining,1.32,2,Materials,0.923,sector
+Diversified REITs,0.6,3,Real Estate,0.759,sector
+Diversified Support Services,0.753,12,Industrials,0.753,industry
+Education Services,0.65,7,Consumer Discretionary,0.65,industry
+Electric Utilities,0.328,18,Utilities,0.328,industry
+Electrical Components & Equipment,1.125,14,Industrials,1.125,industry
+Electronic Components,1.239,7,Information Technology,1.239,industry
+Electronic Equipment & Instruments,1.048,10,Information Technology,1.048,industry
+Electronic Manufacturing Services,1.258,8,Information Technology,1.258,industry
+Environmental & Facilities Services,0.652,8,Industrials,0.652,industry
+Fertilizers & Agricultural Chemicals,0.775,4,Materials,0.923,sector
+Financial Exchanges & Data,0.771,10,Financials,0.771,industry
+Food Distributors,0.875,4,Consumer Staples,0.412,sector
+Food Retail,0.536,5,Consumer Staples,0.536,industry
+Footwear,1.173,4,Consumer Discretionary,1.075,sector
+Gas Utilities,0.354,9,Utilities,0.354,industry
+Gold,0.81,3,Materials,0.923,sector
+Health Care Distributors,0.407,4,Health Care,0.788,sector
+Health Care Equipment,0.932,26,Health Care,0.932,industry
+Health Care Facilities,0.698,10,Health Care,0.698,industry
+Health Care REITs,0.477,10,Real Estate,0.477,industry
+Health Care Services,0.654,19,Health Care,0.654,industry
+Health Care Supplies,0.937,11,Health Care,0.937,industry
+Health Care Technology,0.889,5,Health Care,0.889,industry
+Heavy Electrical Equipment,1.41,1,Industrials,0.988,sector
+Home Furnishings,1.193,1,Consumer Discretionary,1.075,sector
+Home Improvement Retail,0.875,2,Consumer Discretionary,1.075,sector
+Homebuilding,1.047,12,Consumer Discretionary,1.047,industry
+Homefurnishing Retail,2.164,1,Consumer Discretionary,1.075,sector
+Hotel & Resort REITs,0.918,7,Real Estate,0.918,industry
+"Hotels, Resorts & Cruise Lines",1.191,16,Consumer Discretionary,1.191,industry
+Household Appliances,1.259,2,Consumer Discretionary,1.075,sector
+Household Products,0.49,10,Consumer Staples,0.49,industry
+Housewares & Specialties,1.26,1,Consumer Discretionary,1.075,sector
+Human Resource & Employment Services,0.898,8,Industrials,0.898,industry
+Human Resource & Employment Services[25],1.177,1,Industrials,0.988,sector
+IT Consulting & Other Services,1.056,8,Information Technology,1.056,industry
+Independent Power Producers & Energy Traders,1.257,2,Utilities,0.344,sector
+Industrial Conglomerates,0.957,4,Industrials,0.988,sector
+Industrial Gases,0.664,2,Materials,0.923,sector
+Industrial Machinery & Supplies & Components,0.974,36,Industrials,0.974,industry
+Industrial REITs,0.812,7,Real Estate,0.812,industry
+Insurance Brokers,0.589,5,Financials,0.589,industry
+Integrated Oil & Gas,0.289,1,Energy,0.736,sector
+Integrated Telecommunication Services,0.477,2,Communication Services,0.964,sector
+Interactive Home Entertainment,0.863,1,Communication Services,0.964,sector
+Interactive Media & Services,1.162,11,Communication Services,1.162,industry
+Interactive Media & Services[26],1.442,1,Communication Services,0.964,sector
+Internet Services & Infrastructure,1.566,6,Information Technology,1.566,industry
+Investment Banking & Brokerage,1.187,11,Financials,1.187,industry
+Leisure Facilities,1.062,4,Consumer Discretionary,1.075,sector
+Leisure Products,1.074,9,Consumer Discretionary,1.074,industry
+Life & Health Insurance,0.804,8,Financials,0.804,industry
+Life Sciences Tools & Services,1.095,9,Health Care,1.095,industry
+Managed Health Care,0.456,5,Health Care,0.456,industry
+Marine Transportation,0.882,2,Industrials,0.988,sector
+"Metal, Glass & Plastic Containers",0.765,5,Materials,0.765,industry
+Mortgage REITs,0.994,7,Financials,0.994,industry
+Motorcycle Manufacturers,1.066,1,Consumer Discretionary,1.075,sector
+Movies & Entertainment,1.016,9,Communication Services,1.016,industry
+Multi-Family Residential REITs,0.68,7,Real Estate,0.68,industry
+Multi-Sector Holdings,,0,Financials,0.824,sector
+Multi-Utilities,0.381,14,Utilities,0.381,industry
+Multi-line Insurance,0.633,6,Financials,0.633,industry
+Office REITs,0.963,8,Real Estate,0.963,industry
+Office Services & Supplies,0.994,4,Industrials,0.988,sector
+Oil & Gas Drilling,1.062,3,Energy,0.736,sector
+Oil & Gas Drilling[29],1.251,1,Energy,0.736,sector
+Oil & Gas Equipment & Services,0.895,13,Energy,0.895,industry
+Oil & Gas Exploration & Production,0.693,22,Energy,0.693,industry
+Oil & Gas Refining & Marketing,0.565,7,Energy,0.565,industry
+Oil & Gas Storage & Transportation,0.58,8,Energy,0.58,industry
+Other Specialized REITs,0.972,7,Real Estate,0.972,industry
+Other Specialty Retail,1.138,9,Consumer Discretionary,1.138,industry
+Packaged Foods & Meats,0.255,17,Consumer Staples,0.255,industry
+Paper & Plastic Packaging Products & Materials,0.74,8,Materials,0.74,industry
+Paper Products,0.717,1,Materials,0.923,sector
+Passenger Airlines,1.205,7,Industrials,1.205,industry
+Passenger Ground Transportation,1.436,2,Industrials,0.988,sector
+Personal Care Products,1.03,3,Consumer Staples,0.412,sector
+Pharmaceuticals,0.572,17,Health Care,0.572,industry
+Property & Casualty Insurance,0.458,19,Financials,0.458,industry
+Publishing,0.732,3,Communication Services,0.964,sector
+Rail Transportation,0.765,1,Industrials,0.988,sector
+Real Estate Development,1.034,1,Real Estate,0.759,sector
+Real Estate Services,1.149,4,Real Estate,0.759,sector
+Regional Banks,0.801,68,Financials,0.801,industry
+Reinsurance,0.565,5,Financials,0.565,industry
+Renewable Electricity,0.633,1,Utilities,0.344,sector
+Research & Consulting Services,0.721,8,Industrials,0.721,industry
+Restaurants,1.096,13,Consumer Discretionary,1.096,industry
+Retail REITs,0.745,17,Real Estate,0.745,industry
+Security & Alarm Services,0.841,1,Industrials,0.988,sector
+Self-Storage REITs,0.773,2,Real Estate,0.759,sector
+Semiconductor Materials & Equipment,1.741,16,Information Technology,1.741,industry
+Semiconductors,1.673,23,Information Technology,1.673,industry
+Silver,1.343,1,Materials,0.923,sector
+Single-Family Residential REITs,0.593,4,Real Estate,0.759,sector
+Soft Drinks & Non-alcoholic Beverages,0.479,6,Consumer Staples,0.479,industry
+Specialized Consumer Services,1.02,3,Consumer Discretionary,1.075,sector
+Specialized Finance,0.769,1,Financials,0.824,sector
+Specialty Chemicals,0.934,17,Materials,0.934,industry
+Steel,1.305,7,Materials,1.305,industry
+Systems Software,1.091,13,Information Technology,1.091,industry
+Technology Distributors,0.982,6,Information Technology,0.982,industry
+"Technology Hardware, Storage & Peripherals",1.756,11,Information Technology,1.756,industry
+Telecom Tower REITs,0.724,1,Real Estate,0.759,sector
+Timber REITs,0.743,2,Real Estate,0.759,sector
+Tires & Rubber,1.276,1,Consumer Discretionary,1.075,sector
+Tobacco,0.38,2,Consumer Staples,0.412,sector
+Trading Companies & Distributors,0.936,7,Industrials,0.936,industry
+Transaction & Payment Processing Services,1.063,17,Financials,1.063,industry
+Water Utilities,0.322,6,Utilities,0.322,industry
+Wireless Telecommunication Services,0.597,2,Communication Services,0.964,sector

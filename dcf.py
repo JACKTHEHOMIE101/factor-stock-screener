@@ -340,6 +340,14 @@ def get_inputs(ticker: str) -> Inputs:
                          "market, this overstates its value, possibly by a lot.")
             beta = 1.0
 
+    # Use the industry's median beta, not the stock's own: one stock's beta
+    # is noisy, an industry's median is not (industry_betas.py).
+    ib = industry_beta(m["sub_industry"])
+    if ib is not None:
+        notes.append(f"Beta: {m['sub_industry']} median {ib[0]:.2f} ({ib[1]}), "
+                     f"in place of the stock's own {beta:.2f}.")
+        beta, sources["beta"] = ib[0], f"Industry median ({ib[1]}), industry_betas.py"
+
     latest_interest = float(core["interest"].iloc[-1])
     cost_of_debt = latest_interest / debt if debt > 0 else 0.0
     if debt > 0 and not (0.005 <= cost_of_debt <= 0.15):
@@ -380,6 +388,22 @@ YAHOO_COMPS_FIELDS = ["ebitda", "trailingEps", "enterpriseValue", "marketCap",
 # Yahoo industries treated as banks/lenders/insurers for stocks outside the
 # screener's universe (inside it, the screener's GICS rules in config.py win).
 YAHOO_FINANCIAL_INDUSTRIES = {"Credit Services", "Mortgage Finance", "Capital Markets"}
+
+
+def industry_beta(sub_industry: str) -> tuple[float, str] | None:
+    """(median beta, basis) for a GICS sub-industry, from industry_betas.csv.
+    None if the file is missing or the industry isn't in it (Yahoo names for
+    stocks outside the S&P 1500): the stock's own beta is then used."""
+    f = config.INDUSTRY_BETAS_FILE
+    if not f.exists():
+        return None
+    t = pd.read_csv(f, index_col=0)
+    if sub_industry not in t.index:
+        return None
+    row = t.loc[sub_industry]
+    basis = (f"{int(row['stocks'])} stocks" if row["basis"] == "industry"
+             else f"too few stocks, {row['sector']} sector median")
+    return float(row["industry_beta"]), basis
 
 
 def measure_beta(ticker: str) -> tuple[float | None, int]:
@@ -928,6 +952,15 @@ def run_dcf(i: Inputs, scenario: str = "Base") -> dict:
             f"Debt is {1 - w['weight_equity']:.0%} of the capital structure, so the "
             f"WACC ({w['wacc']:.1%}) is mostly the cost of debt. Check that the debt "
             "is really corporate borrowing, not a lending arm's.")
+
+    # An investment surge (Microsoft's AI data centres: capital spending from
+    # $28bn to $136bn a year) shrinks today's free cash flow, and the model
+    # carries the low margin forward as if the spending never paid off.
+    if len(i.capex) >= 3 and i.capex[-3] and i.capex[-1] / i.capex[-3] >= config.CAPEX_SURGE:
+        warnings.append(
+            f"Capital spending is {i.capex[-1] / i.capex[-3]:.1f}x what it was two periods "
+            "ago. If that is investment for growth, today's free cash flow understates "
+            "the business, and so does this value.")
 
     proj = project(i, g, scenario=scenario)
     n = config.DCF_YEARS
