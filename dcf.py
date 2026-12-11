@@ -208,6 +208,23 @@ def get_inputs(ticker: str) -> Inputs:
             if bs_date:
                 notes.append(f"{item}: not found in SEC filings; used Yahoo.")
     debt, cash, minority = balance["debt"], balance["cash"], balance["minority"]
+    sub = config.LISTED_SUBSIDIARIES.get(ticker)
+    if sub:
+        try:
+            cap = yf.Ticker(sub["ticker"]).info.get("marketCap") or 0
+        except Exception:
+            cap = 0
+        outside = sub["outside_share"] * cap / 1e6
+        if outside > minority:
+            notes.append(f"Minority interest: outside owners' {sub['outside_share']:.0%} of "
+                         f"{sub['ticker']} (listed) at market value, ${outside:,.0f}m, not the "
+                         f"${minority:,.0f}m book value.")
+            minority = outside
+            sources["minority"] = (f"Yahoo: {sub['outside_share']:.0%} of {sub['ticker']}'s "
+                                   "market value (config.LISTED_SUBSIDIARIES)")
+        elif not cap:
+            notes.append(f"WARNING: no market value for {sub['ticker']}; minority interest "
+                         "left at book value, which probably understates it.")
     latest_bs = bs_date or yahoo_bs_date
     notes += _cross_check(hist, balance, sources, yahoo_hist, yahoo_bs)
 
@@ -582,6 +599,26 @@ def _normal_margin(h: dict, tax_rate: float) -> float:
     return (sum(m) - max(m) - min(m)) / (len(m) - 2)
 
 
+def _span(h: dict) -> list:
+    """Years from the first history year to each year, rounded to 2 decimals
+    (the Cycle sheet types the same numbers)."""
+    first = pd.Timestamp(h["years"][0])
+    return [round((pd.Timestamp(y) - first).days / 365.25, 2) for y in h["years"]]
+
+
+def _trend(h: dict, t: float) -> float:
+    """Sales on the trend line through the history, at t years after its
+    first year. Least squares on log sales: Excel's GROWTH() does the same."""
+    slope, icpt = np.polyfit(_span(h), np.log(h["revenue"]), 1)
+    return float(np.exp(icpt + slope * t))
+
+
+def _trend_growth(h: dict) -> float:
+    """Yearly growth along the sales trend line (Excel: LOGEST() - 1)."""
+    slope, _ = np.polyfit(_span(h), np.log(h["revenue"]), 1)
+    return float(np.exp(slope) - 1)
+
+
 def _swing(h: dict, tax_rate: float) -> float | None:
     """How much the yearly FCF margin swings: standard deviation / |average|."""
     m = pd.Series(_fcf_list(h, tax_rate)) / pd.Series(h["revenue"])
@@ -624,6 +661,9 @@ def _cycle(ticker, facts, sub_industry, tax_rate, notes) -> dict:
             # Peer FCF uses this company's tax rate: close enough for an
             # average margin, and it keeps the Excel check simple.
             peers[p] = {"margin": _normal_margin(ph, tax_rate),
+                        # Latest sales / trend: how far above normal it is now.
+                        "vs_trend": ph["revenue"][-1] / _trend(ph, _span(ph)[-1]),
+                        "trend_growth": _trend_growth(ph),
                         "years": f"{ph['years'][0][:4]}-{ph['years'][-1][:4]}"}
     if peers:
         out["cyclical"], out["peers"] = True, peers
@@ -706,7 +746,9 @@ def start_growth(i: Inputs) -> float:
     cagr = (i.revenue[-1] / i.revenue[0]) ** (1 / n) - 1
     if _own_cycle(i):
         long = (i.revenue[-1] / i.cycle["history"]["revenue"][0]) ** (1 / cycle_growth_span(i)) - 1
-        cagr = min(cagr, long)
+        cagr = min(cagr, long, _trend_growth(i.cycle["history"]))
+    elif is_cyclical(i):
+        cagr = min(cagr, float(np.median([p["trend_growth"] for p in i.cycle["peers"].values()])))
     return max(config.MIN_START_GROWTH, min(config.MAX_START_GROWTH, cagr))
 
 
@@ -741,6 +783,22 @@ def terminal_margin(i: Inputs) -> float:
     return m0 + (m_long - m0) * margin_reversion(i)
 
 
+def trend_sales(i: Inputs) -> float | None:
+    """Own-history cyclicals: sales on the trend line at the latest point."""
+    return _trend(i.cycle["history"], cycle_growth_span(i)) if _own_cycle(i) else None
+
+
+def sales_level(i: Inputs) -> float:
+    """Normal sales / latest sales: where revenue settles once the boom (or
+    bust) passes, as a multiple of today's. 1.0 for steady businesses.
+    Peers' case: the inverse of the peers' median latest-sales-vs-trend."""
+    if not is_cyclical(i):
+        return 1.0
+    if i.cycle.get("peers"):
+        return 1 / float(np.median([p["vs_trend"] for p in i.cycle["peers"].values()]))
+    return trend_sales(i) / i.revenue[-1]
+
+
 def margin_reversion(i: Inputs) -> float:
     """Share of the gap to the normal margin closed: all of it for cyclicals."""
     return 1.0 if is_cyclical(i) else config.MARGIN_REVERSION
@@ -760,7 +818,13 @@ def adjusted_beta(i: Inputs) -> float:
     0.67 x raw + 0.33 x 1.0 by default; banks use that number.
     """
     w = config.BETA_RAW_WEIGHT
-    return w * i.beta + (1 - w) * 1.0
+    return w * raw_beta(i) + (1 - w) * 1.0
+
+
+def raw_beta(i: Inputs) -> float:
+    """Measured beta, raised to CYCLE_MIN_BETA for boom-and-bust businesses:
+    calm recent prices don't make a refiner safer than the market."""
+    return max(i.beta, config.CYCLE_MIN_BETA) if is_cyclical(i) else i.beta
 
 
 def wacc_parts(i: Inputs) -> dict:
@@ -784,14 +848,18 @@ def project(i: Inputs, g_terminal: float, g0: float | None = None,
     n, sc = config.DCF_YEARS, config.SCENARIOS[scenario]
     g0 = start_growth(i) + sc["growth_shift"] if g0 is None else g0
     m0, m_end = recent_margin(i), terminal_margin(i) * sc["margin_scale"]
-    rows, rev = [], i.revenue[-1]
+    rows, rev, lvl = [], i.revenue[-1], sales_level(i)
     for year in range(1, n + 1):
         step = (year - 1) / (n - 1)
         g = g0 + (g_terminal - g0) * step
-        margin = m0 + (m_end - m0) * min(1.0, (year - 1) / reversion_years(i))
+        settle = min(1.0, (year - 1) / reversion_years(i))
+        margin = m0 + (m_end - m0) * settle
         rev = rev * (1 + g)
-        rows.append({"year": year, "growth": g, "revenue": rev,
-                     "margin": margin, "fcf": rev * margin})
+        # Cyclicals: sales move to their normal level on the same clock as
+        # the margin (lvl = 1 otherwise, so nothing changes).
+        sales = rev * (1 + (lvl - 1) * settle)
+        rows.append({"year": year, "growth": g, "revenue": sales,
+                     "margin": margin, "fcf": sales * margin})
     return pd.DataFrame(rows)
 
 
@@ -889,6 +957,7 @@ def run_dcf(i: Inputs, scenario: str = "Base") -> dict:
             "cycle_growth_span": cycle_growth_span(i) if _own_cycle(i) else None,
             "cyclical": is_cyclical(i), "margin_reversion": margin_reversion(i),
             "reversion_years": reversion_years(i),
+            "sales_level": sales_level(i), "trend_sales": trend_sales(i),
             # What it's worth if today's margins mostly last (the usual method).
             "boom_per_share": (value_per_share(
                 replace(i, cycle={"cyclical": False}),
@@ -917,8 +986,10 @@ def print_summary(i: Inputs, r: dict):
     print(f"History ({span}): revenue "
           f"${i.revenue[0]:,.0f} -> ${i.revenue[-1]:,.0f}; "
           f"unlevered FCF {', '.join(f'${f:,.0f}' for f in r['hist_fcf'])}")
-    basis = (f"lower of the {r['growth_span']:g}-yr and {r['cycle_growth_span']:g}-yr averages"
-             if r["cycle_growth_span"] else f"{r['growth_span']:g}-yr average")
+    basis = (f"lowest of the {r['growth_span']:g}-yr and {r['cycle_growth_span']:g}-yr "
+             "averages and the sales trend line" if r["cycle_growth_span"] else
+             f"lower of the {r['growth_span']:g}-yr average and peers' sales trend"
+             if r["cyclical"] else f"{r['growth_span']:g}-yr average")
     print(f"  Starting growth {r['start_growth']:+.1%} ({basis}, capped) fading "
           f"to {config.TERMINAL_GROWTH:.1%} over {config.DCF_YEARS} years")
     if r["cyclical"]:
@@ -931,6 +1002,14 @@ def print_summary(i: Inputs, r: dict):
         print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
               f"moving to the normal {r['terminal_margin']:.1%} within "
               f"{r['reversion_years']} years ({src})")
+        lvl_src = ("peers' median distance from their sales trend" if c.get("peers") else
+                   f"trend line through {c['history']['years'][0][:4]}-"
+                   f"{c['history']['years'][-1][:4]} sales: ${r['trend_sales']:,.0f}")
+        print(f"  Sales move to {r['sales_level']:.0%} of today's level within "
+              f"{r['reversion_years']} years ({lvl_src})")
+        if i.beta < config.CYCLE_MIN_BETA:
+            print(f"  Raw beta {i.beta:.2f} raised to {config.CYCLE_MIN_BETA:.2f}: "
+                  "a boom-and-bust business is at least as risky as the market")
     else:
         print(f"  FCF margin {r['recent_margin']:.1%} (last {config.RECENT_MARGIN_YEARS} yrs) "
               f"moving to {r['terminal_margin']:.1%} ({config.MARGIN_REVERSION:.0%} of the way "
@@ -939,7 +1018,7 @@ def print_summary(i: Inputs, r: dict):
           f"{w['cost_equity']:.2%} + {1 - w['weight_equity']:.0%} debt at "
           f"{w['after_tax_debt']:.2%} after tax")
     print(f"  Cost of equity = {i.rf:.2%} Treasury + {adjusted_beta(i):.2f} adjusted beta "
-          f"(raw {i.beta:.2f}) x {config.EQUITY_RISK_PREMIUM:.1%} premium")
+          f"(raw {raw_beta(i):.2f}) x {config.EQUITY_RISK_PREMIUM:.1%} premium")
     print(f"\nEnterprise value   ${r['ev']:>12,.0f}   (terminal value = {r['tv_share']:.0%} of it)")
     print(f"- Debt             ${i.debt_m:>12,.0f}")
     print(f"+ Cash             ${i.cash_m:>12,.0f}")

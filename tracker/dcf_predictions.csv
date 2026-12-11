@@ -6,8 +6,8 @@ date,ticker,name,sector,price,bear,base,bull,upside_base,wacc,start_growth,impli
 2026-12-09,INSW,"International Seaways, Inc.",Energy,104.77,133.1,188.78,262.4,0.8019,0.0755,0.1491,0.0083,2,SEC,OK
 2026-12-09,SNDK,Sandisk,Information Technology,93.42,63.76,80.35,101.54,-0.1399,0.1471,0.2,0.253,1,SEC,OK
 2026-12-09,MU,Micron Technology,Information Technology,739.08,387.49,509.76,667.94,-0.3103,0.1357,0.2,0.3161,3,SEC,OK
-2026-12-11,MU,Micron Technology,Information Technology,757.46,247.65,308.91,387.35,-0.5922,0.1352,0.2,0.5199,3,SEC,OK
-2026-12-11,SNDK,Sandisk,Information Technology,86.09,47.44,56.97,68.93,-0.3383,0.1482,0.2,0.3688,1,SEC,OK
-2026-12-11,INSW,"International Seaways, Inc.",Energy,97.94,44.47,59.28,78.54,-0.3947,0.075,0.1491,0.2929,,SEC,
-2026-12-11,MPC,Marathon Petroleum,Energy,344.66,417.46,629.96,916.33,0.8278,0.0697,-0.004,-0.1196,9,SEC,OK
-2026-12-11,NUE,Nucor,Materials,249.89,73.32,113.37,167.11,-0.5463,0.1056,-0.0177,0.1539,12,SEC,OK
+2026-12-11,MU,Micron Technology,Information Technology,757.94,135.5,155.27,179.92,-0.7951,0.1351,0.1144,,3,SEC,OK
+2026-12-11,SNDK,Sandisk,Information Technology,86.47,30.3,34.5,39.62,-0.6011,0.148,0.1144,0.5653,1,SEC,OK
+2026-12-11,INSW,"International Seaways, Inc.",Energy,97.92,29.47,37.86,48.6,-0.6134,0.0889,0.1491,0.4525,,SEC,
+2026-12-11,MPC,Marathon Petroleum,Energy,343.95,275.06,442.56,667.25,0.2867,0.0789,-0.004,-0.0483,9,SEC,OK
+2026-12-11,NUE,Nucor,Materials,250.55,74.4,114.97,169.4,-0.5411,0.1055,-0.0177,0.1513,12,SEC,OK

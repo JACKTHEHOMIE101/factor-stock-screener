@@ -159,18 +159,22 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
    - FCF margin starts at the last 2 years' level and moves halfway back to the all-history average by year 10 (`MARGIN_REVERSION`). A cyclical peak is still pulled down; a real improvement keeps half its gain.
    - **Boom-and-bust businesses are valued at a normal margin.** Four years of history can sit entirely inside a boom. A company counts as cyclical if its industry is on the list in `config.py` (refiners, oil producers, shipping, steel, metals, commodity chemicals, homebuilders, airlines) or its yearly free-cash margin swings by at least half its average over up to 10 years (`CYCLE_SWING`). Micron swings 2.9x, Motorola and Home Depot about 0.15x. For these:
      - the "normal" margin is the typical year over up to 10 years of 10-K history (the **Cycle** sheet in Excel): each year's margin counts equally, with the single best and worst years dropped. Not total FCF ÷ total revenue, because revenue is biggest in a boom, so boom years outweigh the busts (Micron: 19.6% that way, 9.2% this way). Dropping the extremes keeps one freak year from setting the answer;
-     - the margin goes *all* the way to normal within 3 years (`CYCLE_REVERSION_YEARS`), not halfway over 10;
-     - starting growth is the lower of the 3-year and 10-year averages. The 10-year span alone can include an acquisition: Marathon bought Andeavor in 2018, which reads as 9.6% a year of growth;
-     - with under 6 years of its own history (Sandisk, spun off in 2025), the median of the peers listed in `CYCLE_PEERS` stands in (Micron and Western Digital, whose history includes Sandisk's flash business);
+     - **sales go back to normal too.** A refiner's sales rise and fall with oil prices, a memory maker's with chip prices, so a normal margin on boom-level sales still overvalues it. The normal sales level is the trend line through up to 10 years of 10-K sales (least squares on the log, Excel's `GROWTH`), read at the latest point. Micron's 12 months of sales are about 2.8x that line, so they move to 36% of today's level;
+     - margin and sales go *all* the way to normal within 3 years (`CYCLE_REVERSION_YEARS`), not halfway over 10;
+     - starting growth is the lowest of the 3-year average, the 10-year average and the trend line's own growth. Each catches a different trap: the 3 years can be all boom, the 10-year span can include an acquisition (Marathon bought Andeavor in 2018, which reads as 9.6% a year), and both end at boom-level sales;
+     - **raw beta is at least 1.0** (`CYCLE_MIN_BETA`): a boom-and-bust business is at least as risky as the market, whatever its recent stock moves say. Marathon measured 0.57 and International Seaways 0.46, which gave discount rates of 7%;
+     - with under 6 years of its own history (Sandisk, spun off in 2025), the peers listed in `CYCLE_PEERS` stand in: Micron's normal margin, its trend growth, and its distance above its own sales trend. Western Digital was dropped as a peer: after the spin-off its 10-Ks restated 2023-2024 without flash, so its history breaks in the middle;
      - the printout also shows the value "if today's margins mostly last", so both stories are visible.
 
-     | Stock | Price (11 Dec 2026) | If the boom lasts | At a normal margin |
+     | Stock | Price (11 Dec 2026) | If the boom lasts | Normal sales and margin |
      |---|---|---|---|
-     | International Seaways | $98 | $380 | **$59** |
-     | Sandisk | $86 | $181 | **$57** |
-     | Micron | $757 | $729 | **$309** |
-     | Marathon Petroleum | $345 | $1,131 | **$630** |
-     | Nucor (steel, in a slump) | $250 | $118 | **$113** |
+     | International Seaways | $98 | $293 | **$38** |
+     | Sandisk | $86 | $182 | **$34** |
+     | Micron | $758 | $729 | **$155** |
+     | Marathon Petroleum | $344 | $876 | **$443** |
+     | Nucor (steel, in a slump) | $251 | $118 | **$115** |
+
+     The trend line has a known weakness: acquisitions bend it. Marathon's (Andeavor, 2018) and International Seaways' (Diamond S, 2021) lines start low and rise steeply, which puts "normal" sales on the high side, so their values are, if anything, generous.
      | Motorola, Home Depot | | | unchanged (not cyclical) |
 4. **WACC:**
    - Cost of equity = 10-year Treasury + **adjusted beta** × 4.4% equity risk premium (Damodaran's implied S&P 500 premium, 4.42% on 1 Jul 2026; re-check yearly).
@@ -181,6 +185,7 @@ The script prints a summary and saves `dcf\MPC_dcf.xlsx`, an Excel model with **
    - **Mid-year convention:** each year's cash is discounted from the middle of the year (year 1 at 0.5 years), because it arrives through the year, not on 31 December. Standard in banking models.
    - **Terminal value:** Gordon growth, year-10 FCF × (1 + g) ÷ (WACC − g), discounted the same way.
 6. **Bridge:** enterprise value − debt + cash − minority interest = equity value, then ÷ shares = value per share.
+   - **Listed subsidiaries** (`LISTED_SUBSIDIARIES`): when outside owners hold part of a *listed* subsidiary, their stake is worth its market value, not the book value on the balance sheet. Marathon owns about 64% of MPLX; the other 36% was worth about $21bn in December 2026 against $6.6bn of book minority interest. The model subtracts the larger. The 36% is typed in `config.py`: re-check it yearly in the 10-K.
 7. **Sensitivity:** value per share across WACC ±2% and terminal growth ±1%.
 8. **Bull / base / bear scenarios:** bear = starting growth 5 points lower and terminal margin × 0.85; bull = the reverse. Switch between them in cell E16 of the DCF sheet (or edit the shifts in E18:F20); the printout and the football field show all three. They're round stress tests, not forecasts: change them in `config.py` (`SCENARIOS`) to your own view.
 9. **Reverse DCF:** the starting revenue growth today's price implies, holding everything else fixed. "The price assumes 21% growth; the company has grown 9%" is usually more useful than "44% overvalued".

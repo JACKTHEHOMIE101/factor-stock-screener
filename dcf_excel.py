@@ -35,9 +35,11 @@ SRC_COL = 3 + config.DCF_YEARS          # M: where each input came from
 NOTE_COL = SRC_COL + 1                  # N: plain-English notes
 
 
-def _cycle_sheet(wb, i) -> dict:
+def _cycle_sheet(wb, i, latest_rev: str) -> dict:
     """The long history (or peers) behind a boom-and-bust company's normal
-    margin. Returns cell addresses the DCF sheet's formulas point at."""
+    margin and normal sales level. latest_rev = the DCF sheet's latest revenue
+    cell. Returns cell addresses the DCF sheet's formulas point at."""
+    import dcf     # here, not at the top: dcf imports this module
     ws = wb.create_sheet("Cycle", 1)
     ws.column_dimensions["A"].width = 34
     ws["A1"] = f"{i.name}: is this a boom-and-bust business?"
@@ -48,12 +50,15 @@ def _cycle_sheet(wb, i) -> dict:
     peers = i.cycle.get("peers")
     if peers:
         ws["A4"], ws["B4"], ws["C4"] = "Peer", "Long-run FCF margin", "Years"
-        for c in ("A4", "B4", "C4"):
+        ws["D4"], ws["E4"] = "Latest sales / trend", "Trend sales growth"
+        for c in ("A4", "B4", "C4", "D4", "E4"):
             ws[c].font = BOLD
         for k, (p, v) in enumerate(peers.items()):
             ws.cell(5 + k, 1, p)
-            cell = ws.cell(5 + k, 2, v["margin"])
-            cell.number_format, cell.font = PCT, BLUE
+            for cc, key, fmt in ((2, "margin", PCT), (4, "vs_trend", "0.00x"),
+                                 (5, "trend_growth", PCT)):
+                cell = ws.cell(5 + k, cc, v[key])
+                cell.number_format, cell.font = fmt, BLUE
             ws.cell(5 + k, 3, v["years"])
         last = 4 + len(peers)
         rr = last + 2
@@ -62,7 +67,14 @@ def _cycle_sheet(wb, i) -> dict:
         ws.cell(rr + 1, 1, "Too little of its own history (a recent spin-off), so peers' "
                 "margins stand in. Their FCF uses this company's tax rate.").font = \
             Font(italic=True, color="595959")
-        return {"normal": f"Cycle!$B${rr}"}
+        ws.cell(rr + 3, 1, "Normal sales / latest sales").font = BOLD
+        ws.cell(rr + 3, 2, f"=1/MEDIAN(D5:D{last})").number_format = "0%"
+        ws.cell(rr + 3, 3, "Assumes this company's sales sit as far from their trend as "
+                "the peers' do").font = Font(italic=True, color="595959")
+        ws.cell(rr + 4, 1, "Trend sales growth (peers' median)").font = BOLD
+        ws.cell(rr + 4, 2, f"=MEDIAN(E5:E{last})").number_format = PCT
+        return {"normal": f"Cycle!$B${rr}", "level": f"Cycle!$B${rr + 3}",
+                "trend_g": f"Cycle!$B${rr + 4}"}
     h = i.cycle["history"]
     cols = [col(2 + k) for k in range(len(h["years"]))]
     ws["A4"] = "Fiscal year ending"
@@ -101,7 +113,26 @@ def _cycle_sheet(wb, i) -> dict:
     ws["C14"].font = Font(italic=True, color="595959")
     ws["A15"] = "SEC 10-K figures, $m. Annual years only (no trailing-12-months column)."
     ws["A15"].font = Font(italic=True, color="595959")
-    return {"normal": "Cycle!$B$13", "rev0": f"Cycle!${f}$5"}
+    ws["A12"] = "Years from first year"
+    for c, t in zip(cols, dcf._span(h)):
+        ws[f"{c}12"] = t
+        ws[f"{c}12"].number_format = "0.00"
+    ys, xs = f"{f}5:{l}5", f"{f}12:{l}12"
+    ws["A17"], ws["B17"] = "Trend sales growth (per year)", f"=INDEX(LOGEST({ys},{xs}),1)-1"
+    ws["A18"], ws["B18"] = "Latest point, years from first year", dcf.cycle_growth_span(i)
+    ws["A19"], ws["B19"] = "Trend sales at the latest point", f"=GROWTH({ys},{xs},B18)"
+    ws["A20"], ws["B20"] = "Normal sales / latest sales", f"=B19/{latest_rev}"
+    for c, fmt in (("B17", PCT), ("B18", "0.00"), ("B19", M), ("B20", "0%")):
+        ws[c].number_format = fmt
+        ws["A" + c[1:]].font = BOLD
+    ws["C17"] = "The straight line through log sales (Excel LOGEST): sales' normal pace"
+    ws["C19"] = ("Where sales would be on that line today. Acquisitions bend the line "
+                 "(Marathon 2018, International Seaways 2021)")
+    ws["C20"] = "Sales move here within E22 years on the DCF sheet, like the margin"
+    for c in ("C17", "C19", "C20"):
+        ws[c].font = Font(italic=True, color="595959")
+    return {"normal": "Cycle!$B$13", "rev0": f"Cycle!${f}$5", "level": "Cycle!$B$20",
+            "trend_g": "Cycle!$B$17"}
 
 
 def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
@@ -229,13 +260,17 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     n_span = r.get("growth_span", n_hist - 1)   # real years; a TTM column isn't 1 yr after the last FY
     cyc = r.get("cyclical")
     own_cyc = cyc and r.get("cycle_growth_span")
-    cyc_cells = _cycle_sheet(wb, i) if cyc else {}
+    cyc_cells = _cycle_sheet(wb, i, f"DCF!${last}$7") if cyc else {}
     hist_g = f"({last}7/{first}7)^(1/{n_span})-1"
     if own_cyc:
         long_g = f"({last}7/{cyc_cells['rev0']})^(1/{r['cycle_growth_span']})-1"
-        g_formula, g_desc = f"MIN({hist_g},{long_g})", (
-            f"Boom-and-bust: the lower of {n_span:g}-yr and {r['cycle_growth_span']:g}-yr "
-            "(Cycle sheet) compound growth")
+        g_formula, g_desc = f"MIN({hist_g},{long_g},{cyc_cells['trend_g']})", (
+            f"Boom-and-bust: the lowest of {n_span:g}-yr and {r['cycle_growth_span']:g}-yr "
+            "compound growth and the sales trend line's growth (Cycle sheet)")
+    elif cyc:
+        g_formula, g_desc = f"MIN({hist_g},{cyc_cells['trend_g']})", (
+            f"Boom-and-bust: the lower of {n_span:g}-yr compound growth and the peers' "
+            "sales trend growth (Cycle sheet)")
     else:
         g_formula, g_desc = hist_g, f"{n_span:g}-yr compound growth"
     put(27, "Starting revenue growth",
@@ -265,14 +300,21 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     ws["G22"] = (f"{config.CYCLE_REVERSION_YEARS} for boom-and-bust businesses (a boom "
                  f"rarely lasts), {n - 1} (the whole projection) otherwise")
     ws["G22"].font = Font(italic=True, color="595959")
+    ws["D23"], ws["E23"] = "Normal sales / today's", f"={cyc_cells['level']}" if cyc else 1
+    ws["D23"].font, ws["E23"].font, ws["E23"].number_format = BOLD, BLUE, "0%"
+    ws["G23"] = ("Boom-and-bust: sales move to their normal level (Cycle sheet) over E22 "
+                 "years, like the margin. 100% = no change")
+    ws["G23"].font = Font(italic=True, color="595959")
     put(31, "Terminal FCF margin",
         f"=({A['m0']}+({A['m_long']}-{A['m0']})*{A['rev']})*{pick('F')}",
         PCT, False, f"Reached in year {n} and carried forever, times the scenario's "
         "margin factor. Type a number here to override.")
 
     w_raw = config.BETA_RAW_WEIGHT
-    put(32, "Adjusted beta", f"={w_raw}*{A['beta']}+{round(1 - w_raw, 2)}*1", "0.00",
-        note=f"Bloomberg/Blume: {w_raw} x raw + {round(1 - w_raw, 2)} x 1.0. Betas drift toward 1.0")
+    raw = f"MAX({A['beta']},{config.CYCLE_MIN_BETA})" if cyc else A["beta"]
+    put(32, "Adjusted beta", f"={w_raw}*{raw}+{round(1 - w_raw, 2)}*1", "0.00",
+        note=f"Bloomberg/Blume: {w_raw} x raw + {round(1 - w_raw, 2)} x 1.0. Betas drift toward 1.0"
+        + (f". Boom-and-bust: raw beta at least {config.CYCLE_MIN_BETA}" if cyc else ""))
 
     # ---------------- WACC ----------------
     header(33, "DISCOUNT RATE (WACC)")
@@ -307,7 +349,9 @@ def write_dcf_workbook(i, r, comps_result=None, ff_rows=None, png=None) -> str:
     prev = "B"
     for c in pc:
         ws[f"{c}43"] = f"={A['g0']}+({A['g']}-{A['g0']})*({c}42-1)/{n - 1}"
-        ws[f"{c}44"] = f"={prev}44*(1+{c}43)"
+        settle = lambda cc: f"(1+($E$23-1)*MIN(1,({cc}42-1)/$E$22))"
+        ws[f"{c}44"] = (f"={prev}44*(1+{c}43)" if prev == "B" else
+                        f"={prev}44*(1+{c}43)*{settle(c)}/{settle(prev)}")
         ws[f"{c}45"] = f"={A['m0']}+({A['m_end']}-{A['m0']})*MIN(1,({c}42-1)/$E$22)"
         ws[f"{c}46"] = f"={c}44*{c}45"
         ws[f"{c}47"] = f"=1/(1+{wacc})^({c}42-{config.DISCOUNT_SHIFT})"

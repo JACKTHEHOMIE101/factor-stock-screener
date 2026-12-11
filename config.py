@@ -274,10 +274,27 @@ CYCLICAL_SUB_INDUSTRIES = {
 # Needs this many years of its own history for a "normal" margin. With fewer
 # (a recent spin-off), the median of the peers below is used, if listed.
 CYCLE_MIN_YEARS = 6
-# Sandisk was spun out of Western Digital in Feb 2025; Western Digital's own
-# history to 2024 includes the flash business, and Micron is the closest
-# pure memory maker.
-CYCLE_PEERS = {"SNDK": ["MU", "WDC"]}
+# Sandisk was spun out of Western Digital in Feb 2025. Micron, the closest
+# pure memory maker, stands in. Western Digital was dropped: after the
+# spin-off its 10-Ks restated 2023-2024 without flash ($6.3bn of sales) while
+# 2017-2022 still include it, so its history has a break in the middle.
+CYCLE_PEERS = {"SNDK": ["MU"]}
+# Sales are cyclical too: a refiner's revenue rises and falls with oil prices,
+# a memory maker's with chip prices. So for these companies, revenue also goes
+# back to a "normal" level within CYCLE_REVERSION_YEARS: the trend line
+# through its 10-K sales history (least squares on the log, like Excel's
+# GROWTH), read at the latest point. With peers instead of its own history,
+# it is assumed to sit as far above (or below) its trend as the peers' median.
+# A boom-and-bust business is at least as risky as the market, whatever its
+# recent stock moves say: its raw beta is raised to CYCLE_MIN_BETA if lower.
+# Marathon measured 0.57, which gave a 7% discount rate.
+CYCLE_MIN_BETA = 1.0
+# Listed subsidiaries: when a company owns part of a listed company, outside
+# owners' share is worth its market value, not the book value on the balance
+# sheet. Marathon owns about 64% of MPLX (2025 10-K); the other 36% traded at
+# about $21bn in Dec 2026 against $6.6bn of book minority interest. The model
+# subtracts the larger of the two. Re-check the share yearly in the 10-K.
+LISTED_SUBSIDIARIES = {"MPC": {"ticker": "MPLX", "outside_share": 0.36}}
 # Long-run growth after the projection. Kept at or below long-run nominal GDP
 # growth (~4%): no company can outgrow the whole economy forever.
 TERMINAL_GROWTH = 0.025
