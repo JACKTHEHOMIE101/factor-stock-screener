@@ -99,3 +99,28 @@ date,universe,rank,ticker,name,sector,composite,price,sec_check
 2026-12-10,sp1500,23,PR,Permian Resources,Energy,1.03,21.08,OK
 2026-12-10,sp1500,24,VLO,Valero Energy,Energy,1.026,345.05,OK
 2026-12-10,sp1500,25,PBF,PBF Energy,Energy,1.019,59.56,OK
+2026-12-11,sp1500,1,SEZL,Sezzle,Financials,1.529,151.5,FLAG
+2026-12-11,sp1500,2,HALO,Halozyme,Health Care,1.521,100.24,OK
+2026-12-11,sp1500,3,VIRT,"Virtu Financial, Inc.",Financials,1.471,58.97,OK
+2026-12-11,sp1500,4,ECPG,"Encore Capital Group, Inc.",Financials,1.416,100.99,OK
+2026-12-11,sp1500,5,CF,CF Industries,Materials,1.351,107.03,OK
+2026-12-11,sp1500,6,WT,"WisdomTree Investments, Inc.",Financials,1.299,19.04,OK
+2026-12-11,sp1500,7,CROX,Crocs,Consumer Discretionary,1.297,153.76,OK
+2026-12-11,sp1500,8,LQDA,Liquidia Corporation,Health Care,1.237,60.98,ONE-TIME
+2026-12-11,sp1500,9,LPG,Dorian LPG Ltd.,Energy,1.234,48.0,ONE-TIME
+2026-12-11,sp1500,10,LTC,"LTC Properties, Inc.",Real Estate,1.216,42.65,OK
+2026-12-11,sp1500,11,PTGX,"Protagonist Therapeutics, Inc.",Health Care,1.21,146.02,OK
+2026-12-11,sp1500,12,PAYC,Paycom,Industrials,1.197,244.16,OK
+2026-12-11,sp1500,13,HAS,Hasbro,Consumer Discretionary,1.185,118.85,OK
+2026-12-11,sp1500,14,MO,Altria,Consumer Staples,1.176,75.41,OK
+2026-12-11,sp1500,15,AAMI,Acadian Asset Management Inc.,Financials,1.147,85.51,OK
+2026-12-11,sp1500,16,TPC,Tutor Perini Corporation,Industrials,1.128,97.59,OK
+2026-12-11,sp1500,17,APA,APA Corporation,Energy,1.109,39.98,OK
+2026-12-11,sp1500,18,VCTR,"Victory Capital Holdings, Inc.",Financials,1.105,119.93,OK
+2026-12-11,sp1500,19,SBSI,"Southside Bancshares, Inc.",Financials,1.099,29.96,OK
+2026-12-11,sp1500,20,STX,Seagate Technology,Information Technology,1.079,509.54,OK
+2026-12-11,sp1500,21,MPC,Marathon Petroleum,Energy,1.075,347.71,OK
+2026-12-11,sp1500,22,VLO,Valero Energy,Energy,1.067,332.46,OK
+2026-12-11,sp1500,23,PR,Permian Resources,Energy,1.056,19.32,OK
+2026-12-11,sp1500,24,REGN,Regeneron Pharmaceuticals,Health Care,1.045,1041.1,OK
+2026-12-11,sp1500,25,NVDA,Nvidia,Information Technology,1.029,127.53,OK

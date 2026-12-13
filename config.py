@@ -166,8 +166,11 @@ NON_FINANCIAL_SUB_INDUSTRIES = {
 # Companies filed under asset management that run bank or insurer balance
 # sheets: the three custody banks (deposit-taking banks), and managers that
 # consolidate an insurer (Apollo/Athene, KKR/Global Atlantic) or a bank and
-# annuity book (Ameriprise). These are scored as financials.
-FINANCIAL_TICKERS = {"BNY", "STT", "NTRS", "APO", "KKR", "AMP"}
+# annuity book (Ameriprise). These are scored as financials. Virtu is filed
+# under exchanges but is a market maker: its balance sheet is trading
+# inventory funded by broker loans, like a broker-dealer (a DCF on it gave
+# $592 a share against a $59 price).
+FINANCIAL_TICKERS = {"BNY", "STT", "NTRS", "APO", "KKR", "AMP", "VIRT"}
 
 # ---------------------------------------------------------------------------
 # Scoring (used in Phase 2)

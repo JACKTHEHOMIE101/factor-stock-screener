@@ -14,6 +14,7 @@ import pandas as pd
 import config
 import data
 import export_excel
+import data_audit
 import sec_check
 import cycle_adjust
 import tracker
@@ -163,6 +164,14 @@ def run():
           f"{(ranked.nsmallest(config.SEC_CHECK_TOP_N, 'rank')['sec_check'] == 'Not checked').sum()} could not be checked")
     for t, r in flagged.sort_values("rank").iterrows():
         print(f"  #{int(r['rank']):<4} {t:<6} {r['sec_detail'].split('; ')[0]}")
+
+    # --- Input audit against SEC filings, every run (data_audit.py) --------
+    # Catches a metric whose source has quietly gone wrong, the way Yahoo's
+    # free cash flow field did. Prints agreement rates and the worst gaps.
+    try:
+        data_audit.run(df, prices)
+    except Exception as err:
+        print(f"\nData audit could not run: {err}")
 
     ranked["as_of"] = as_of
     ranked.to_csv(config.SCORES_FILE)

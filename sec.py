@@ -348,19 +348,48 @@ def balance_sheet(facts) -> tuple[dict, dict, str]:
     return vals, src, d
 
 
-def shares_outstanding(facts):
-    """Shares from the cover page of the latest filing, in millions.
+# A share count dated this long before the latest balance sheet is stale.
+SHARES_STALE_DAYS = 120
 
-    Companies with several share classes (e.g. Alphabet) report one number per
-    class on the same date; adding them up gives the total share count.
+
+def shares_outstanding(facts):
+    """Current shares in millions, and where the number came from.
+
+    Three places in the filings carry a share count, tried in this order:
+      1. the cover page of the latest 10-Q/10-K (share classes added up, as
+         Alphabet-style companies report one number per class);
+      2. diluted weighted-average shares from the latest income statement;
+      3. shares outstanding on the latest balance sheet.
+    A count is used only if it is dated within SHARES_STALE_DAYS of the latest
+    balance sheet. Without that rule, a company that stopped tagging its
+    cover page (Nike in 2015, Visa in 2010) was valued on a share count from
+    a decade ago. Returns (None, None) when no count is current, and the
+    caller falls back to Yahoo. The source string ends with the as-of date,
+    so the caller can apply stock splits since then.
     """
-    rows = [f for f in _facts_for(facts, "EntityCommonStockSharesOutstanding", "dei")]
-    if not rows:
+    try:
+        bs_date = date.fromisoformat(_latest_bs_date(facts))
+    except SECUnavailable:
         return None, None
-    latest = max(f["end"] for f in rows)
-    same = {f["accn"]: [] for f in rows if f["end"] == latest}
-    for f in rows:
-        if f["end"] == latest:
-            same[f["accn"]].append(f["val"])
-    newest_accn = max(same, key=lambda a: max(f["filed"] for f in rows if f["accn"] == a))
-    return sum(same[newest_accn]) / 1e6, f"cover page {latest}"
+
+    def current(end):
+        return (bs_date - date.fromisoformat(end)).days <= SHARES_STALE_DAYS
+
+    rows = _facts_for(facts, "EntityCommonStockSharesOutstanding", "dei")
+    if rows:
+        latest = max(f["end"] for f in rows)
+        if current(latest):
+            same = {}
+            for f in rows:
+                if f["end"] == latest:
+                    same.setdefault(f["accn"], []).append(f)
+            accn = max(same, key=lambda a: max(f["filed"] for f in same[a]))
+            return sum(f["val"] for f in same[accn]) / 1e6, f"cover page {latest}"
+    for tag, label in (("WeightedAverageNumberOfDilutedSharesOutstanding", "diluted weighted average"),
+                       ("CommonStockSharesOutstanding", "balance sheet")):
+        rows = [f for f in _facts_for(facts, tag) if f.get("val")]
+        if rows:
+            f = max(rows, key=lambda f: (f["end"], f["filed"]))
+            if current(f["end"]):
+                return f["val"] / 1e6, f"{label} {f['end']}"
+    return None, None

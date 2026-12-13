@@ -184,6 +184,62 @@ def _fetch_quarters(ticker: str) -> dict:
             "q_norm": vals("Normalized Income")}
 
 
+# A quarter is 13 weeks; allow for 52/53-week calendars and late filers.
+QUARTER_GAP_DAYS = (80, 100)
+# The annual fallback is used only if the fiscal year ended within this long.
+ANNUAL_FCF_MAX_AGE_DAYS = 456     # 15 months
+
+
+def _fetch_cashflow(ticker: str) -> dict:
+    """Free cash flow = operating cash flow - capital spending, trailing 12 months.
+
+    Built from Yahoo's cash flow statement, not its "freeCashflow" summary
+    field: that field is a data vendor's "levered" estimate that disagreed
+    with the SEC filings by over 1 point of yield for 60% of stocks (Microsoft
+    showed 0.09% against 1.8% in its filings; Harley-Davidson showed 92%).
+    This is also the definition the backtest scores (backtest.py).
+
+    First choice: the four latest quarters, only if they are consecutive
+    (Yahoo sometimes skips a quarter, and four non-adjacent quarters are not a
+    year). Fallback: the latest fiscal year, if it ended within 15 months.
+    Otherwise nothing: a blank is scored as missing rather than guessed.
+    Never raises.
+    """
+    out = {"fcf_ttm": None, "fcf_end": None, "fcf_basis": "no cash flow statement"}
+
+    def pull(attr):
+        for attempt in range(1, config.MAX_RETRIES + 1):
+            try:
+                return getattr(yf.Ticker(ticker), attr)
+            except Exception:
+                time.sleep(2 ** attempt)
+        return None
+
+    def rows(cf):
+        if cf is None or cf.empty or "Operating Cash Flow" not in cf.index                 or "Capital Expenditure" not in cf.index:
+            return []
+        cf = cf.loc[["Operating Cash Flow", "Capital Expenditure"]].T.dropna()
+        cf.index = pd.to_datetime(cf.index)
+        return [(d, r["Operating Cash Flow"], r["Capital Expenditure"])
+                for d, r in cf.sort_index(ascending=False).iterrows()]
+
+    q = rows(pull("quarterly_cashflow"))[:4]
+    if len(q) == 4 and all(QUARTER_GAP_DAYS[0] <= (q[i][0] - q[i + 1][0]).days
+                           <= QUARTER_GAP_DAYS[1] for i in range(3)):
+        ocf, capex = sum(r[1] for r in q), sum(r[2] for r in q)
+        return {"fcf_ttm": float(ocf - abs(capex)), "fcf_end": q[0][0].date().isoformat(),
+                "fcf_basis": "last 4 quarters"}
+
+    a = rows(pull("cashflow"))
+    if a and (pd.Timestamp.now() - a[0][0]).days <= ANNUAL_FCF_MAX_AGE_DAYS:
+        d, ocf, capex = a[0]
+        return {"fcf_ttm": float(ocf - abs(capex)), "fcf_end": d.date().isoformat(),
+                "fcf_basis": "latest fiscal year"}
+    if q or a:
+        out["fcf_basis"] = "quarters not consecutive and no recent fiscal year"
+    return out
+
+
 def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
     """Fundamentals for every stock, using the disk cache where it's fresh.
 
@@ -205,6 +261,7 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
         try:
             data = _fetch_one(t)
             data.update(_fetch_quarters(t))
+            data.update(_fetch_cashflow(t))
             data["pulled_at"] = datetime.now().isoformat(timespec="seconds")
             config.ticker_file(config.FUNDAMENTALS_CACHE, t).write_text(json.dumps(data))
         except Exception as err:
@@ -229,6 +286,24 @@ def get_fundamentals(tickers) -> tuple[pd.DataFrame, dict]:
         os.utime(path, (stamp, stamp))
         if i % 100 == 0 or i == len(older):
             print(f"  topped up {i}/{len(older)}")
+        time.sleep(config.PAUSE_SECONDS)
+
+    # Same for files cached before free cash flow came from the statements.
+    no_cf = [t for t in tickers if t not in to_pull and t not in failures
+             and config.ticker_file(config.FUNDAMENTALS_CACHE, t).exists()
+             and "fcf_basis" not in json.loads(
+                 config.ticker_file(config.FUNDAMENTALS_CACHE, t).read_text())]
+    if no_cf:
+        print(f"Cash flow statements: {len(no_cf)} cached stocks to top up.")
+    for i, t in enumerate(no_cf, 1):
+        path = config.ticker_file(config.FUNDAMENTALS_CACHE, t)
+        stamp = path.stat().st_mtime
+        data = json.loads(path.read_text())
+        data.update(_fetch_cashflow(t))
+        path.write_text(json.dumps(data))
+        os.utime(path, (stamp, stamp))
+        if i % 100 == 0 or i == len(no_cf):
+            print(f"  topped up {i}/{len(no_cf)}")
         time.sleep(config.PAUSE_SECONDS)
 
     for t in tickers:
@@ -342,7 +417,13 @@ def build_metrics(universe: pd.DataFrame, fundamentals: pd.DataFrame,
     df["pe_reported"] = pd.to_numeric(f["trailingPE"], errors="coerce")
     df["eps_growth_reported"] = pd.to_numeric(f["earningsGrowth"], errors="coerce")
     df["ev_ebitda"] = f["enterpriseToEbitda"]
-    df["fcf_yield"] = f["freeCashflow"] / f["marketCap"]
+    # Free cash flow from the cash flow statement (see _fetch_cashflow).
+    # Yahoo's own "freeCashflow" is kept beside it only for comparison.
+    fcf = pd.to_numeric(f["fcf_ttm"], errors="coerce") if "fcf_ttm" in f         else pd.Series(np.nan, index=f.index)
+    df["fcf_yield"] = fcf / pd.to_numeric(f["marketCap"], errors="coerce")
+    df["fcf_basis"] = f["fcf_basis"] if "fcf_basis" in f else "not pulled yet"
+    df["fcf_end"] = f["fcf_end"] if "fcf_end" in f else None
+    df["fcf_yield_yahoo"] = pd.to_numeric(f["freeCashflow"], errors="coerce") /         pd.to_numeric(f["marketCap"], errors="coerce")
     df["pb"] = f["priceToBook"]
     df["roe"] = f["returnOnEquity"]
     df["op_margin"] = f["operatingMargins"]

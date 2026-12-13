@@ -271,7 +271,7 @@ OVV,Ovintiv,Energy,Oil & Gas Exploration & Production,,False
 OZK,Bank OZK,Financials,Regional Banks,,True
 PAG,Penske Automotive Group,Consumer Discretionary,Automotive Retail,,False
 PATH,UiPath,Information Technology,Systems Software,1734722.0,False
-PAYC,"Paycom Software, Inc.",Industrials,Human Resource & Employment Services[25],1590955.0,False
+PAYC,Paycom,Industrials,Human Resource & Employment Services[25],1590955.0,False
 PB,Prosperity Bancshares,Financials,Regional Banks,,True
 PBF,PBF Energy,Energy,Oil & Gas Refining & Marketing,,False
 PCTY,Paylocity,Industrials,Human Resource & Employment Services,,False
@@ -299,7 +299,7 @@ RGA,Reinsurance Group of America,Financials,Reinsurance,,True
 RGEN,Repligen,Health Care,Biotechnology,,False
 RGLD,Royal Gold,Materials,Gold,,False
 RH,RH,Consumer Discretionary,Homefurnishing Retail,,False
-RIG,Transocean Ltd.,Energy,Oil & Gas Drilling[29],1451505.0,False
+RIG,Transocean,Energy,Oil & Gas Drilling[29],1451505.0,False
 RLI,RLI Corp.,Financials,Property & Casualty Insurance,,True
 RMBS,Rambus,Information Technology,Semiconductors,917273.0,False
 RNR,RenaissanceRe,Financials,Reinsurance,,True
